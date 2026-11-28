@@ -37,7 +37,7 @@ impl TuiApp {
         };
 
         let Some(song_id) = track
-            .hls_manifest_url
+            .library_song_id
             .clone()
             .filter(|id| id.starts_with("i."))
         else {
@@ -106,7 +106,7 @@ impl TuiApp {
         }
 
         self.tracks
-            .retain(|t| t.hls_manifest_url.as_deref() != Some(song_id));
+            .retain(|t| t.library_song_id.as_deref() != Some(song_id));
         if self.tracks.is_empty() {
             self.selected_index = 0;
             self.list_state.select(None);

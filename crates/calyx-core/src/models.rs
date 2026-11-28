@@ -11,7 +11,11 @@ pub struct Track {
     pub storefront: String,
     pub preview_url: Option<String>,
     pub artwork_url: Option<String>,
-    pub hls_manifest_url: Option<String>,
+    /// The song's id in the user's library (`i.…`), for library songs. It was
+    /// called `hls_manifest_url`, a name it never matched; the local database
+    /// column keeps that old name.
+    #[serde(alias = "hls_manifest_url")]
+    pub library_song_id: Option<String>,
     pub is_lossless: bool,
     /// Catalog album id, when known (opens the album the song belongs to).
     #[serde(default)]
@@ -39,7 +43,7 @@ impl Track {
     /// It keeps working when Apple drops the catalog id the library points
     /// at (a replaced release): playback already relies on it.
     pub fn library_id(&self) -> Option<&str> {
-        self.hls_manifest_url
+        self.library_song_id
             .as_deref()
             .filter(|id| id.starts_with("i."))
     }

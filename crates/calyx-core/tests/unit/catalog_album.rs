@@ -33,7 +33,7 @@ async fn library_only_track_without_album_is_rejected_offline() {
         storefront: "us".to_string(),
         preview_url: None,
         artwork_url: None,
-        hls_manifest_url: None,
+        library_song_id: None,
         is_lossless: false,
         album_id: None,
     };

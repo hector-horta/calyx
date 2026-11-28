@@ -11,7 +11,7 @@ fn test_sqlite_store_upsert_and_search() {
         storefront: "cl".to_string(),
         preview_url: Some("https://audio-ssl.itunes.apple.com/test.m4a".to_string()),
         artwork_url: None,
-        hls_manifest_url: None,
+        library_song_id: None,
         is_lossless: true,
         album_id: None,
     };
@@ -32,7 +32,7 @@ fn track(id: &str, title: &str) -> Track {
         storefront: "us".to_string(),
         preview_url: None,
         artwork_url: None,
-        hls_manifest_url: None,
+        library_song_id: None,
         is_lossless: false,
         album_id: None,
     }
@@ -130,7 +130,7 @@ fn test_empty_query() {
         storefront: "storefront.com".to_string(),
         preview_url: None,
         artwork_url: None,
-        hls_manifest_url: None,
+        library_song_id: None,
         is_lossless: false,
         album_id: None,
     }];

@@ -10,7 +10,7 @@ fn track(id: &str, alt: Option<&str>) -> Track {
         storefront: "us".to_string(),
         preview_url: None,
         artwork_url: None,
-        hls_manifest_url: alt.map(str::to_string),
+        library_song_id: alt.map(str::to_string),
         is_lossless: false,
         album_id: None,
     }

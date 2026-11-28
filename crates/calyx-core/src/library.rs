@@ -81,7 +81,7 @@ pub fn parse_library_songs_json(raw_json: &str, storefront: &str) -> CalyxResult
             storefront: storefront.to_string(),
             preview_url,
             artwork_url,
-            hls_manifest_url: lib_id,
+            library_song_id: lib_id,
             is_lossless: true,
             album_id: crate::album_id::album_id_from_song(item),
         });
