@@ -1,6 +1,7 @@
 //! Writes to the user's Apple Music library (needs a logged-in session).
 
 use crate::album_id::is_catalog_album_id;
+use crate::apple_request::AppleRequest;
 use crate::error::{CalyxError, CalyxResult};
 use reqwest::{Client, StatusCode};
 
@@ -76,10 +77,7 @@ pub(crate) async fn add_track_to_playlist(
     let (url, body) = add_to_playlist_request(playlist_id, song_id)?;
     let resp = http
         .post(url)
-        .header("Authorization", format!("Bearer {dev_token}"))
-        .header("Media-User-Token", user_token)
-        .header("Origin", "https://music.apple.com")
-        .header("Referer", "https://music.apple.com/")
+        .apple_user(dev_token, user_token)
         .json(&body)
         .send()
         .await?;
@@ -97,10 +95,7 @@ pub(crate) async fn add_album_to_library(
     let url = add_album_url(album_id)?;
     let resp = http
         .post(url)
-        .header("Authorization", format!("Bearer {dev_token}"))
-        .header("Media-User-Token", user_token)
-        .header("Origin", "https://music.apple.com")
-        .header("Referer", "https://music.apple.com/")
+        .apple_user(dev_token, user_token)
         .send()
         .await?;
     check_status(resp.status())

@@ -1,3 +1,4 @@
+use crate::apple_request::AppleRequest;
 use crate::error::{CalyxError, CalyxResult};
 use crate::login::LoginBrowserGuard;
 use crate::models::Track;
@@ -94,9 +95,7 @@ impl AppleMusicClient {
                     ("types", "songs"),
                     ("limit", lim_s.as_str()),
                 ])
-                .header("Authorization", format!("Bearer {dev_tok}"))
-                .header("Origin", "https://music.apple.com")
-                .header("Referer", "https://music.apple.com/")
+                .apple(dev_tok)
                 .send()
                 .await
                 && let Ok(val) = resp.json::<serde_json::Value>().await
@@ -192,10 +191,7 @@ impl AppleMusicClient {
         let resp = self
             .http
             .get("https://amp-api.music.apple.com/v1/me/storefront")
-            .header("Authorization", format!("Bearer {dev_token}"))
-            .header("Media-User-Token", user_token)
-            .header("Origin", "https://music.apple.com")
-            .header("Referer", "https://music.apple.com/")
+            .apple_user(dev_token, user_token)
             .send()
             .await
             .ok()?;

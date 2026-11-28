@@ -4,6 +4,8 @@
 mod album_id;
 /// Public API module.
 pub mod api;
+/// The headers every Apple Music web API call carries.
+mod apple_request;
 /// Audio processing and playback engine.
 pub mod audio;
 /// Local disk cache for decrypted streaming audio.

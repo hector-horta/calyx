@@ -2,6 +2,7 @@
 
 use crate::album_id::{album_id_from_song, is_catalog_album_id};
 use crate::api::AppleMusicClient;
+use crate::apple_request::AppleRequest;
 use crate::error::{CalyxError, CalyxResult};
 use crate::models::Track;
 use serde_json::{Value, json};
@@ -47,9 +48,7 @@ async fn get_catalog(client: &AppleMusicClient, path: &str, what: &str) -> Calyx
     let resp = client
         .http
         .get(format!("{CATALOG_ROOT}/{}/{path}", client.storefront))
-        .header("Authorization", format!("Bearer {dev}"))
-        .header("Origin", "https://music.apple.com")
-        .header("Referer", "https://music.apple.com/")
+        .apple(dev)
         .send()
         .await?;
     client.parse_apple_json(resp, what).await

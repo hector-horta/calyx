@@ -6,6 +6,7 @@
 //! - rename: `PATCH {LIBRARY_URL}/playlists/{id}` + `{"attributes":{"name":..}}` -> 204
 //! - delete playlist: `DELETE {LIBRARY_URL}/playlists/{id}` -> 204
 
+use crate::apple_request::AppleRequest;
 use crate::error::{CalyxError, CalyxResult};
 use crate::library::valid_playlist_id;
 use crate::library_write::LIBRARY_URL;
@@ -52,12 +53,7 @@ pub(crate) async fn send(
     user_token: &str,
 ) -> CalyxResult<(u16, String)> {
     crate::library::require_session(dev_token, user_token, "editar una playlist")?;
-    let mut req = http
-        .request(method, url)
-        .header("Authorization", format!("Bearer {}", dev_token))
-        .header("Media-User-Token", user_token)
-        .header("Origin", "https://music.apple.com")
-        .header("Referer", "https://music.apple.com/");
+    let mut req = http.request(method, url).apple_user(dev_token, user_token);
     if let Some(b) = body {
         req = req.json(b);
     }

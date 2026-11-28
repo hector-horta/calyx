@@ -1,5 +1,6 @@
 //! Create a library playlist that already contains one song (a single request).
 
+use crate::apple_request::AppleRequest;
 use crate::error::{CalyxError, CalyxResult};
 use crate::library::UserPlaylist;
 use crate::library_write::{LIBRARY_URL, check_status, song_resource};
@@ -67,10 +68,7 @@ pub(crate) async fn create_playlist_with_track(
     let (url, body) = create_playlist_request(name, song_id)?;
     let resp = http
         .post(url)
-        .header("Authorization", format!("Bearer {dev_token}"))
-        .header("Media-User-Token", user_token)
-        .header("Origin", "https://music.apple.com")
-        .header("Referer", "https://music.apple.com/")
+        .apple_user(dev_token, user_token)
         .json(&body)
         .send()
         .await?;
