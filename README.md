@@ -168,6 +168,12 @@ To unlock full-length playback, your personal library, and your playlists:
 
 ---
 
+## 🗺️ Roadmap
+
+The path to 1.0, stage by stage, is in [ROADMAP.md](ROADMAP.md); each item is a GitHub issue.
+
+---
+
 ## 📄 License
 
 This project is licensed under the [MIT License](LICENSE).

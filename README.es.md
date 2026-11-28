@@ -168,6 +168,12 @@ Para escuchar tus canciones completas, tus playlists y tu biblioteca personal:
 
 ---
 
+## 🗺️ Hoja de ruta
+
+El camino a la 1.0, etapa por etapa, está en [ROADMAP.md](ROADMAP.md) (en inglés); cada punto es un issue de GitHub.
+
+---
+
 ## 📄 Licencia
 
 Este proyecto está bajo la [Licencia MIT](LICENSE).
