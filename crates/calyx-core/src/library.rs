@@ -91,11 +91,10 @@ pub fn parse_library_songs_json(raw_json: &str, storefront: &str) -> CalyxResult
 
 use crate::paging::{PAGE_SIZE, get_paged};
 
-pub(crate) fn require_session(dev_token: &str, user_token: &str, what: &str) -> CalyxResult<()> {
+/// The user-scoped endpoints need both tokens.
+pub(crate) fn require_session(dev_token: &str, user_token: &str) -> CalyxResult<()> {
     if dev_token.is_empty() || user_token.is_empty() {
-        return Err(CalyxError::Auth(format!(
-            "Se requiere sesión activa ('u') para {what}"
-        )));
+        return Err(CalyxError::LoginRequired);
     }
     Ok(())
 }
@@ -109,7 +108,7 @@ pub async fn fetch_user_library_songs(
     limit: usize,
     progress: Option<&LoadProgress>,
 ) -> CalyxResult<Vec<Track>> {
-    require_session(dev_token, user_token, "sincronizar tu biblioteca")?;
+    require_session(dev_token, user_token)?;
     let first = format!("/v1/me/library/songs?include=catalog&limit={PAGE_SIZE}");
     let mut tracks = Vec::new();
     for body in get_paged(
@@ -176,7 +175,7 @@ pub async fn fetch_user_playlists(
     user_token: &str,
     limit: usize,
 ) -> CalyxResult<Vec<UserPlaylist>> {
-    require_session(dev_token, user_token, "ver tus Playlists")?;
+    require_session(dev_token, user_token)?;
     let first = format!("/v1/me/library/playlists?limit={PAGE_SIZE}");
     let mut playlists = Vec::new();
     for body in get_paged(http, dev_token, user_token, first, limit, "Playlists", None).await? {

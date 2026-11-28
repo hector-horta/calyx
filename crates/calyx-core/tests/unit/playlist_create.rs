@@ -56,5 +56,5 @@ fn parses_the_new_playlist() {
 async fn needs_a_session_before_any_request() {
     let res =
         create_playlist_with_track(&reqwest::Client::new(), "", "", "Mix", "1440857795").await;
-    assert!(matches!(res, Err(CalyxError::Auth(_))));
+    assert!(matches!(res, Err(CalyxError::LoginRequired)));
 }

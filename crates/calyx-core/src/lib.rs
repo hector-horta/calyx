@@ -30,6 +30,8 @@ pub mod decode;
 pub mod drm;
 /// Custom error types and utilities.
 pub mod error;
+/// Error texts that ask the user to do something, in the UI's language.
+pub mod error_text;
 /// The streaming facade contract (`StreamingBackend`).
 mod facade;
 /// MP4 file format processing.

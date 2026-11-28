@@ -180,7 +180,7 @@ impl StreamingBackend for AppleMusicBackend {
 
     async fn add_album_to_library(&self, track: &Track) -> CalyxResult<()> {
         let (dev, usr, _) = self.user_ctx();
-        crate::library::require_session(&dev, &usr, "agregar a tu biblioteca")?;
+        crate::library::require_session(&dev, &usr)?;
         let client = self.client();
         let album_id = crate::catalog_album::resolve_album_id(&client, track).await?;
         crate::library_write::add_album_to_library(client.http(), &dev, &usr, &album_id).await

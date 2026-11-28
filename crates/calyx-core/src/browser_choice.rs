@@ -166,7 +166,7 @@ pub fn open_login_page(url: &str) -> CalyxResult<()> {
         }
     };
     cmd.spawn()
-        .map_err(|e| CalyxError::Auth(format!("No se pudo abrir {}: {e}", exe.display())))?;
+        .map_err(|e| CalyxError::Auth(format!("Could not open {}: {e}", exe.display())))?;
     Ok(())
 }
 

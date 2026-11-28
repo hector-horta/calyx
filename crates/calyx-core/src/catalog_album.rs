@@ -44,7 +44,7 @@ async fn get_catalog(client: &AppleMusicClient, path: &str, what: &str) -> Calyx
         .developer_token
         .as_deref()
         .filter(|t| !t.is_empty())
-        .ok_or_else(|| CalyxError::Auth("Falta Developer Token".to_string()))?;
+        .ok_or_else(|| CalyxError::Auth("Missing developer token".to_string()))?;
     let resp = client
         .http
         .get(format!("{CATALOG_ROOT}/{}/{path}", client.storefront))
@@ -69,7 +69,7 @@ pub(crate) async fn resolve_album_id(
     }
     if !is_catalog_album_id(&track.id) {
         return Err(CalyxError::Validation(format!(
-            "Sin álbum de catálogo para '{}'",
+            "No catalog album for '{}'",
             track.title
         )));
     }
@@ -81,7 +81,7 @@ pub(crate) async fn resolve_album_id(
     .await?;
     val.pointer("/data/0")
         .and_then(album_id_from_song)
-        .ok_or_else(|| CalyxError::Validation(format!("Sin álbum para '{}'", track.title)))
+        .ok_or_else(|| CalyxError::Validation(format!("No album for '{}'", track.title)))
 }
 
 /// Album name and songs of the album `track` belongs to.

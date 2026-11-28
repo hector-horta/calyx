@@ -71,7 +71,7 @@ async fn fetch_full(
     }
     let wvd = session
         .load_wvd_device()
-        .map_err(|_| Some("Falta device.wvd L3".to_string()))?;
+        .map_err(|_| Some("Missing L3 device.wvd".to_string()))?;
     let mut note = None;
     for id in ids {
         let mut res = client.fetch_full_track_stream(id, &wvd).await;
@@ -141,7 +141,7 @@ pub(crate) async fn resolve_audio(
             })
         }
         None => Err(CalyxError::Audio(
-            note.unwrap_or_else(|| "Sin URL de stream".to_string()),
+            note.unwrap_or_else(|| "No stream URL".to_string()),
         )),
     }
 }

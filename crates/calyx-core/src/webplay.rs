@@ -22,12 +22,12 @@ impl AppleMusicClient {
             .developer_token
             .as_deref()
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| CalyxError::Auth("Falta Developer Token".to_string()))?;
+            .ok_or_else(|| CalyxError::Auth("Missing developer token".to_string()))?;
         let user_token = self
             .media_user_token
             .as_deref()
             .filter(|s| !s.is_empty())
-            .ok_or_else(|| CalyxError::Auth("Falta Media-User-Token".to_string()))?;
+            .ok_or(CalyxError::LoginRequired)?;
 
         let (hls_url, license_url) = self
             .resolve_webplay_manifest(track_id, dev_token, user_token)
@@ -43,7 +43,7 @@ impl AppleMusicClient {
         let pssh = plan
             .pssh
             .as_ref()
-            .ok_or_else(|| CalyxError::Drm("Manifiesto HLS sin PSSH".to_string()))?;
+            .ok_or_else(|| CalyxError::Drm("HLS manifest without PSSH".to_string()))?;
         let key_uri = plan.key_uri.as_deref().unwrap_or("");
         let is_cenc = media_m3u8.contains("SAMPLE-AES-CTR") || media_base_url.contains("ctrp");
         let (challenge, lic_req) = match (&wvd.rsa_d, &wvd.rsa_n) {
@@ -65,7 +65,7 @@ impl AppleMusicClient {
         // Never cache a cut-off track: refuse playlists beyond the bound.
         if plan.media_segment_urls.len() > MAX_SEGMENTS {
             return Err(CalyxError::Audio(format!(
-                "Stream HLS con demasiados segmentos ({})",
+                "HLS stream with too many segments ({})",
                 plan.media_segment_urls.len()
             )));
         }
@@ -83,7 +83,7 @@ impl AppleMusicClient {
         }
 
         if full_audio.is_empty() {
-            return Err(CalyxError::Audio("Stream HLS vacío".to_string()));
+            return Err(CalyxError::Audio("Empty HLS stream".to_string()));
         }
 
         decrypt_apple_fmp4_stream(&mut full_audio, &track_key, is_cenc)?;
@@ -135,7 +135,7 @@ impl AppleMusicClient {
             });
         let hls_url = ctrp_url
             .or_else(|| song.get("hls-playlist-url").and_then(|v| v.as_str()))
-            .ok_or_else(|| CalyxError::Drm("Sin URL HLS en webPlay".to_string()))?
+            .ok_or_else(|| CalyxError::Drm("No HLS URL in webPlayback".to_string()))?
             .to_string();
         let license_url = song
             .get("hls-key-server-url")
@@ -180,7 +180,7 @@ impl AppleMusicClient {
         val.get("license")
             .and_then(|v| v.as_str())
             .map(|s| s.to_string())
-            .ok_or_else(|| CalyxError::Drm("Licencia Widevine rechazada o vacía".to_string()))
+            .ok_or_else(|| CalyxError::Drm("Widevine license refused or empty".to_string()))
     }
 
     pub(crate) async fn parse_apple_json(
@@ -192,9 +192,7 @@ impl AppleMusicClient {
         let text = resp.text().await?;
         if !status.is_success() {
             if status.as_u16() == 401 || status.as_u16() == 403 {
-                return Err(CalyxError::Auth(format!(
-                    "Sesión Apple expirada (HTTP {status}). Presiona 'u' para login."
-                )));
+                return Err(CalyxError::SessionExpired(status.as_u16()));
             }
             return Err(CalyxError::Drm(format!(
                 "Apple {endpoint} HTTP {status}: {text}"
