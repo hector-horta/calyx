@@ -1,5 +1,6 @@
 //! Paginated GETs on the user-scoped Apple Music API (`/v1/me/...`).
 
+use crate::apple_request::AppleRequest;
 use crate::error::{CalyxError, CalyxResult};
 use crate::progress::LoadProgress;
 use reqwest::Client;
@@ -48,10 +49,7 @@ pub(crate) async fn get_paged(
     while let Some(path) = next.take() {
         let resp = http
             .get(format!("{API_ROOT}{path}"))
-            .header("Authorization", format!("Bearer {dev_token}"))
-            .header("Media-User-Token", user_token)
-            .header("Origin", "https://music.apple.com")
-            .header("Referer", "https://music.apple.com/")
+            .apple_user(dev_token, user_token)
             .send()
             .await?;
         if !resp.status().is_success() {

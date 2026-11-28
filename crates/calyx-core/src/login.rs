@@ -1,3 +1,4 @@
+use crate::apple_request::AppleRequest;
 use crate::cdp::{CdpTarget, free_local_port, profile_devtools_port, send_cdp_command};
 use crate::error::{CalyxError, CalyxResult};
 use reqwest::Client;
@@ -188,9 +189,7 @@ pub async fn interactive_apple_login(
 /// Returns true only if Apple's API accepts the Media-User-Token (HTTP 2xx).
 pub async fn token_is_live(http: &Client, dev_token: &str, user_token: &str) -> bool {
     http.get("https://amp-api.music.apple.com/v1/me/storefront")
-        .header("Authorization", format!("Bearer {dev_token}"))
-        .header("Media-User-Token", user_token)
-        .header("Origin", "https://music.apple.com")
+        .apple_user(dev_token, user_token)
         .timeout(Duration::from_secs(8))
         .send()
         .await

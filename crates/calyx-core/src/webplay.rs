@@ -2,6 +2,7 @@
 //! decrypted HLS download. Split out of `api.rs`; behaviour unchanged.
 
 use crate::api::AppleMusicClient;
+use crate::apple_request::AppleRequest;
 use crate::drm::WidevineDeviceL3;
 use crate::error::{CalyxError, CalyxResult};
 use crate::fmp4::decrypt_apple_fmp4_stream;
@@ -104,11 +105,8 @@ impl AppleMusicClient {
         let resp = self
             .http
             .post("https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/webPlayback")
-            .header("Authorization", format!("Bearer {dev_token}"))
-            .header("Media-User-Token", user_token)
+            .apple_user(dev_token, user_token)
             .header("Accept", "application/json, text/plain, */*")
-            .header("Origin", "https://music.apple.com")
-            .header("Referer", "https://music.apple.com/")
             .json(&payload)
             .send()
             .await?;
@@ -173,11 +171,8 @@ impl AppleMusicClient {
         let resp = self
             .http
             .post(license_url)
-            .header("Authorization", format!("Bearer {dev_token}"))
-            .header("Media-User-Token", user_token)
+            .apple_user(dev_token, user_token)
             .header("Accept", "application/json, text/plain, */*")
-            .header("Origin", "https://music.apple.com")
-            .header("Referer", "https://music.apple.com/")
             .json(&body)
             .send()
             .await?;

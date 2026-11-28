@@ -1,5 +1,6 @@
 // lyrics_ttml.rs
 
+use crate::apple_request::AppleRequest;
 use crate::lyrics::LyricLine;
 use reqwest::Client;
 use serde_json::Value;
@@ -118,9 +119,7 @@ pub async fn fetch_apple_music_lyrics(
 
     let resp = http
         .get(&url)
-        .header("Authorization", format!("Bearer {}", dev_token))
-        .header("Media-User-Token", user_token)
-        .header("Origin", "https://music.apple.com")
+        .apple_user(dev_token, user_token)
         .timeout(std::time::Duration::from_secs(6))
         .send()
         .await
