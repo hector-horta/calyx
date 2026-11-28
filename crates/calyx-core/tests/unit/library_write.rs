@@ -20,11 +20,11 @@ fn status_mapping() {
     assert!(check_status(StatusCode::ACCEPTED).is_ok());
     assert!(matches!(
         check_status(StatusCode::UNAUTHORIZED),
-        Err(CalyxError::Auth(_))
+        Err(CalyxError::SessionExpired(401))
     ));
     assert!(matches!(
         check_status(StatusCode::FORBIDDEN),
-        Err(CalyxError::Auth(_))
+        Err(CalyxError::SessionExpired(403))
     ));
     assert!(matches!(
         check_status(StatusCode::INTERNAL_SERVER_ERROR),
@@ -58,5 +58,5 @@ fn playlist_request_rejects_bad_ids() {
 #[tokio::test]
 async fn needs_a_session_before_any_request() {
     let res = add_album_to_library(&Client::new(), "", "", "1475002920").await;
-    assert!(matches!(res, Err(CalyxError::Auth(_))));
+    assert!(matches!(res, Err(CalyxError::LoginRequired)));
 }

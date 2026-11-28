@@ -64,7 +64,7 @@ pub(crate) async fn create_playlist_with_track(
     name: &str,
     song_id: &str,
 ) -> CalyxResult<UserPlaylist> {
-    crate::library::require_session(dev_token, user_token, "crear una playlist")?;
+    crate::library::require_session(dev_token, user_token)?;
     let (url, body) = create_playlist_request(name, song_id)?;
     let resp = http
         .post(url)

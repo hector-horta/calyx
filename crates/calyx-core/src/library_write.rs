@@ -24,9 +24,7 @@ pub(crate) fn check_status(status: StatusCode) -> CalyxResult<()> {
         return Ok(());
     }
     if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
-        return Err(CalyxError::Auth(format!(
-            "Sesión Apple expirada (HTTP {status}). Presiona 'u' para login."
-        )));
+        return Err(CalyxError::SessionExpired(status.as_u16()));
     }
     Err(CalyxError::Validation(format!(
         "Apple library HTTP {status}"
@@ -73,7 +71,7 @@ pub(crate) async fn add_track_to_playlist(
     playlist_id: &str,
     song_id: &str,
 ) -> CalyxResult<()> {
-    crate::library::require_session(dev_token, user_token, "agregar a una playlist")?;
+    crate::library::require_session(dev_token, user_token)?;
     let (url, body) = add_to_playlist_request(playlist_id, song_id)?;
     let resp = http
         .post(url)
@@ -91,7 +89,7 @@ pub(crate) async fn add_album_to_library(
     user_token: &str,
     album_id: &str,
 ) -> CalyxResult<()> {
-    crate::library::require_session(dev_token, user_token, "agregar a tu biblioteca")?;
+    crate::library::require_session(dev_token, user_token)?;
     let url = add_album_url(album_id)?;
     let resp = http
         .post(url)

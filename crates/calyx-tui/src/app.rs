@@ -116,6 +116,8 @@ impl TuiApp {
         tokio::task::spawn_blocking(move || {
             cache_bg.evict_if_needed();
         });
+        // Errors that ask the user to act (expired session...) follow the UI language.
+        calyx_core::error_text::set_ui_language(language);
         let backend = Arc::new(Backend::new(session, audio_cache)?);
         let backend_bg = backend.clone();
         tokio::spawn(async move {
@@ -212,6 +214,7 @@ impl TuiApp {
 
     pub fn toggle_language(&mut self) {
         self.language = self.language.toggle();
+        calyx_core::error_text::set_ui_language(self.language);
         let _ = self.backend.set_language(self.language);
         self.say(Msg::LanguageSet);
     }

@@ -27,7 +27,7 @@ async fn needs_a_session_and_a_library_song_id() {
     let http = Client::new();
     assert!(matches!(
         fetch_library_album_of(&http, "", "", "i.abc", "us").await,
-        Err(CalyxError::Auth(_))
+        Err(CalyxError::LoginRequired)
     ));
     assert!(matches!(
         fetch_library_album_of(&http, "dev", "usr", "468319426", "us").await,

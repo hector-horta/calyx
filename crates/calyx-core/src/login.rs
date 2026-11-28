@@ -12,9 +12,7 @@ pub fn find_browser_executable() -> CalyxResult<PathBuf> {
         Some(crate::browser_discovery::BrowserType::Chromium(p)) => Ok(p),
         Some(crate::browser_discovery::BrowserType::Firefox(p)) => Ok(p),
         Some(crate::browser_discovery::BrowserType::WebKit(p)) => Ok(p),
-        None => Err(CalyxError::Auth(
-            "No se encontró un navegador compatible. Presiona '?' en Calyx para ver la guía manual.".to_string(),
-        )),
+        None => Err(CalyxError::NoBrowser),
     }
 }
 
@@ -57,26 +55,21 @@ pub async fn interactive_apple_login(
     storefront: &str,
     dev_token: &str,
 ) -> CalyxResult<(Option<String>, String, LoginBrowserGuard)> {
-    let browser = crate::browser_discovery::discover_browser().ok_or_else(|| {
-        CalyxError::Auth("No se encontró un navegador compatible (Chromium o Firefox). Presiona '?' en Calyx para ver la guía manual.".to_string())
-    })?;
+    let browser = crate::browser_discovery::discover_browser().ok_or(CalyxError::NoBrowser)?;
 
     // Firefox and WebKit: no debugging port, the token is read from disk.
-    let cookie_store: Option<(crate::login_cookies::TokenReader, &str)> = match &browser {
-        crate::browser_discovery::BrowserType::Firefox(_) => Some((
-            crate::login_firefox::extract_media_user_token_from_firefox_profiles,
-            "Timeout esperando inicio de sesión en Firefox o fork compatible",
-        )),
-        crate::browser_discovery::BrowserType::WebKit(_) => Some((
-            crate::login_webkit::extract_token_from_webkit,
-            "Timeout en Safari/WebKit. Si macOS bloqueó permisos, usa '?' para modo manual.",
-        )),
+    let cookie_store: Option<crate::login_cookies::TokenReader> = match &browser {
+        crate::browser_discovery::BrowserType::Firefox(_) => {
+            Some(crate::login_firefox::extract_media_user_token_from_firefox_profiles)
+        }
+        crate::browser_discovery::BrowserType::WebKit(_) => {
+            Some(crate::login_webkit::extract_token_from_webkit)
+        }
         crate::browser_discovery::BrowserType::Chromium(_) => None,
     };
-    if let Some((read, timeout_msg)) = cookie_store {
-        info!("Iniciando flujo de login por cookies del navegador...");
-        let token =
-            crate::login_cookies::wait_for_live_token(http, dev_token, read, timeout_msg).await?;
+    if let Some(read) = cookie_store {
+        info!("Login through the browser's cookie store");
+        let token = crate::login_cookies::wait_for_live_token(http, dev_token, read).await?;
         let guard = LoginBrowserGuard {
             ws_url: String::new(),
             child: None,
@@ -114,9 +107,8 @@ pub async fn interactive_apple_login(
         }
     }
 
-    let port = free_local_port().ok_or_else(|| {
-        CalyxError::Auth("No hay un puerto local libre para la ventana de login.".to_string())
-    })?;
+    let port = free_local_port()
+        .ok_or_else(|| CalyxError::Auth("No free local port for the login window".to_string()))?;
     let targets_url = format!("http://127.0.0.1:{port}/json");
 
     let sf = if storefront.len() == 2 {
@@ -125,10 +117,7 @@ pub async fn interactive_apple_login(
         "us"
     };
     let login_url = format!("https://music.apple.com/{sf}/browse");
-    info!(
-        "Abriendo ventana de inicio de sesión Apple Music: {}",
-        login_url
-    );
+    info!("Opening the Apple Music login window: {}", login_url);
 
     let mut child = spawn_app_window(&browser_bin, &profile_dir, &login_url, port)?;
     let mut cdp_was_online = false;
@@ -139,9 +128,7 @@ pub async fn interactive_apple_login(
 
         let Ok(resp) = http.get(&targets_url).send().await else {
             if cdp_was_online || (i > 6 && child.try_wait().ok().flatten().is_some()) {
-                return Err(CalyxError::Auth(
-                    "Ventana de inicio de sesión cerrada antes de completar el acceso.".to_string(),
-                ));
+                return Err(CalyxError::LoginWindowClosed);
             }
             continue;
         };
@@ -166,7 +153,7 @@ pub async fn interactive_apple_login(
                 }
                 let test_dev = opt_dev.as_deref().unwrap_or(dev_token);
                 if !test_dev.is_empty() && !token_is_live(http, test_dev, &token).await {
-                    info!("Token en perfil del navegador expirado; esperando login manual.");
+                    info!("The browser profile has an expired token; waiting for a new login");
                     rejected = Some(token);
                     continue;
                 }
@@ -181,9 +168,7 @@ pub async fn interactive_apple_login(
 
     let _ = child.kill();
     let _ = child.wait();
-    Err(CalyxError::Auth(
-        "Tiempo de espera agotado (3 min) esperando inicio de sesión en Apple Music.".to_string(),
-    ))
+    Err(CalyxError::LoginTimeout)
 }
 
 /// Returns true only if Apple's API accepts the Media-User-Token (HTTP 2xx).
@@ -216,7 +201,7 @@ fn spawn_app_window(
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| CalyxError::Auth(format!("No se pudo lanzar ventana de login: {e}")))
+        .map_err(|e| CalyxError::Auth(format!("Could not launch the login window: {e}")))
 }
 
 async fn probe_cdp_for_verified_token(ws_url: &str) -> Option<(Option<String>, String)> {

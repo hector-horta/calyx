@@ -52,7 +52,7 @@ pub(crate) async fn send(
     dev_token: &str,
     user_token: &str,
 ) -> CalyxResult<(u16, String)> {
-    crate::library::require_session(dev_token, user_token, "editar una playlist")?;
+    crate::library::require_session(dev_token, user_token)?;
     let mut req = http.request(method, url).apple_user(dev_token, user_token);
     if let Some(b) = body {
         req = req.json(b);
@@ -75,11 +75,9 @@ pub(crate) async fn remove_from_playlist(
     let (status, body) = send(http, Method::DELETE, &url, None, dev_token, user_token).await?;
     match status {
         200..=299 => Ok(()),
-        401 | 403 => Err(CalyxError::Auth(format!(
-            "Sesión Apple expirada (HTTP {status}). Presiona 'u' para login."
-        ))),
+        401 | 403 => Err(CalyxError::SessionExpired(status)),
         _ => Err(CalyxError::Validation(format!(
-            "Apple rechazó la operación (HTTP {status}): {}",
+            "Apple refused the change (HTTP {status}): {}",
             body.chars().take(160).collect::<String>()
         ))),
     }

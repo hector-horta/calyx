@@ -37,7 +37,7 @@ pub(crate) async fn fetch_library_album_of(
     library_song_id: &str,
     storefront: &str,
 ) -> CalyxResult<(String, Vec<Track>)> {
-    crate::library::require_session(dev_token, user_token, "abrir el álbum")?;
+    crate::library::require_session(dev_token, user_token)?;
     // Checked before it goes into the URL: only `i.` + alphanumerics pass.
     if crate::library_write::song_resource(library_song_id)? != "library-songs" {
         return Err(CalyxError::Validation(format!(

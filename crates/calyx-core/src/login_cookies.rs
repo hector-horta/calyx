@@ -16,7 +16,6 @@ pub(crate) async fn wait_for_live_token(
     http: &Client,
     dev_token: &str,
     read: TokenReader,
-    timeout_msg: &str,
 ) -> CalyxResult<String> {
     crate::browser_choice::open_login_page("https://music.apple.com")?;
     let start = Instant::now();
@@ -30,5 +29,5 @@ pub(crate) async fn wait_for_live_token(
         }
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
-    Err(CalyxError::Auth(timeout_msg.to_string()))
+    Err(CalyxError::LoginTimeout)
 }
