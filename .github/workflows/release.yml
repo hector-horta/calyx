@@ -14,8 +14,43 @@ on:
 permissions:
   contents: write
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+# The release stays a draft while the builds upload their files and is only
+# published (made "latest") once all of them succeeded: calyx asks GitHub for
+# the latest release, and a half-uploaded one made its updater fail.
 jobs:
+  draft:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: tag
+        run: |
+          tag="${{ github.event.inputs.tag_name }}"
+          if [ -z "$tag" ] && [ "${{ github.ref_type }}" = "tag" ]; then
+            tag="${{ github.ref_name }}"
+          fi
+          if [ -z "$tag" ]; then
+            tag="v$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          fi
+          echo "Resolved release tag: $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Create the draft release (unless it already exists)
+        run: |
+          tag="${{ steps.tag.outputs.tag }}"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --draft --generate-notes --title "$tag" --verify-tag
+          fi
+
   build-and-release:
+    needs: draft
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -89,30 +124,15 @@ jobs:
           tar -czvf "${{ matrix.asset_name }}" -C stage .
           shasum -a 256 "${{ matrix.asset_name }}" > "${{ matrix.asset_name }}.sha256"
 
-      - name: Determine Release Tag
-        id: release_tag
-        shell: pwsh
+      - name: Upload to the draft release
+        shell: bash
         run: |
-          $tag = "${{ github.event.inputs.tag_name }}"
-          if (-not $tag -and "${{ github.ref_type }}" -eq "tag") {
-            $tag = "${{ github.ref_name }}"
-          }
-          if (-not $tag) {
-            $cargo = Get-Content Cargo.toml -Raw
-            if ($cargo -match 'version\s*=\s*"([^"]+)"') {
-              $tag = "v$($matches[1])"
-            }
-          }
-          Write-Host "Resolved release tag: $tag"
-          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          files=("${{ matrix.asset_name }}" "${{ matrix.asset_name }}.sha256")
+          gh release upload "${{ needs.draft.outputs.tag }}" "${files[@]}" --clobber
 
-      - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.release_tag.outputs.tag }}
-          files: |
-            ${{ matrix.asset_name }}
-            ${{ matrix.asset_name }}.sha256
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  publish:
+    needs: [draft, build-and-release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release (all files are there)
+        run: gh release edit "${{ needs.draft.outputs.tag }}" --draft=false --latest
