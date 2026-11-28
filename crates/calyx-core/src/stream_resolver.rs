@@ -11,12 +11,12 @@ use crate::backend::{AudioSource, ResolvedAudio};
 use crate::error::{CalyxError, CalyxResult};
 use crate::models::Track;
 
-/// Ids worth trying for a track: its own id and, if different, the
-/// library/catalog id stored in `hls_manifest_url`.
+/// Ids worth trying for a track: its own id and, if different, its library
+/// id (`i.…`), which keeps working when Apple drops the catalog id.
 fn candidate_ids(track: &Track) -> Vec<String> {
     let mut ids = vec![track.id.clone()];
     if let Some(alt) = track
-        .hls_manifest_url
+        .library_song_id
         .as_ref()
         .filter(|a| !a.is_empty() && **a != track.id)
     {

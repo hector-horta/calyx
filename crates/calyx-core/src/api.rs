@@ -144,7 +144,7 @@ impl AppleMusicClient {
                     storefront: self.storefront.clone(),
                     preview_url: item.preview_url,
                     artwork_url: item.artwork_url100,
-                    hls_manifest_url: None,
+                    library_song_id: None,
                     is_lossless: true,
                     album_id: item.collection_id.map(|id| id.to_string()),
                 };

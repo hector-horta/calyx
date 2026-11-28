@@ -4,6 +4,8 @@ use rusqlite::{Connection, Row, params};
 use tracing::debug;
 
 /// Column order shared by every INSERT/SELECT; `row_to_track` reads by index.
+/// `hls_manifest_url` holds `Track::library_song_id` (old name, kept so existing
+/// databases need no migration).
 const COLUMNS: &str = "id, title, artist, album, duration_ms, storefront, preview_url, \
                        artwork_url, hls_manifest_url, is_lossless, album_id";
 
@@ -109,7 +111,7 @@ impl CatalogStore {
                 track.storefront,
                 &track.preview_url,
                 &track.artwork_url,
-                &track.hls_manifest_url,
+                &track.library_song_id,
                 if track.is_lossless { 1 } else { 0 },
                 &track.album_id,
             ],
@@ -129,7 +131,7 @@ impl CatalogStore {
             storefront: row.get(5)?,
             preview_url: row.get::<_, Option<String>>(6)?,
             artwork_url: row.get::<_, Option<String>>(7)?,
-            hls_manifest_url: row.get::<_, Option<String>>(8)?,
+            library_song_id: row.get::<_, Option<String>>(8)?,
             is_lossless: lossless_i64 != 0,
             album_id: row.get::<_, Option<String>>(10)?,
         })
