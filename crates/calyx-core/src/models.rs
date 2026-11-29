@@ -69,7 +69,9 @@ fn normalize(s: &str) -> String {
         .flatten()
         .min()
         .unwrap_or(lower.len());
-    let kept: String = lower[..end]
+    let kept: String = lower
+        .get(..end)
+        .unwrap_or(&lower)
         .chars()
         .filter(|c| c.is_alphanumeric() || c.is_whitespace())
         .collect();

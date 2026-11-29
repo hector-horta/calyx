@@ -104,7 +104,8 @@ pub fn known_names() -> Vec<&'static str> {
 
 /// Uses `browser` for every login from now on (set once, at startup).
 pub fn prefer(browser: BrowserType) {
-    let _ = PREFERRED.set(browser);
+    // A second call keeps the first choice.
+    PREFERRED.set(browser).ok();
 }
 
 pub fn preferred() -> Option<&'static BrowserType> {

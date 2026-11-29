@@ -123,7 +123,9 @@ impl TuiApp {
         let backend = Arc::new(Backend::new(session, audio_cache)?);
         let backend_bg = backend.clone();
         tokio::spawn(async move {
-            let _ = backend_bg.ensure_developer_token().await;
+            if let Err(e) = backend_bg.ensure_developer_token().await {
+                tracing::debug!(error = %e, "developer token warm-up failed");
+            }
         });
 
         Ok(Self {
@@ -218,7 +220,9 @@ impl TuiApp {
     pub fn toggle_language(&mut self) {
         self.language = self.language.toggle();
         calyx_core::error_text::set_ui_language(self.language);
-        let _ = self.backend.set_language(self.language);
+        if let Err(e) = self.backend.set_language(self.language) {
+            tracing::warn!(error = %e, "cannot save the language");
+        }
         self.say(Msg::LanguageSet);
     }
 

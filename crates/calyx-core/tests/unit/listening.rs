@@ -19,7 +19,7 @@ fn track(id: &str) -> Track {
 /// A fresh folder of its own: the test removes it at the end.
 fn temp_file(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("calyx_listening_{name}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
     dir.join("listening.json")
 }
 
@@ -39,7 +39,7 @@ fn a_saved_session_loads_back_the_same() {
     sample().save(&path).unwrap();
     assert_eq!(Listening::load(&path), Some(sample()));
     assert!(!path.with_extension("json.tmp").exists());
-    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn loading_cleans_up_what_it_reads() {
     let back = Listening::load(&path).unwrap();
     assert_eq!(back.volume, 1.0);
     assert_eq!(back.queue.len(), 2, "the song without a title is dropped");
-    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
 
 #[test]
@@ -69,5 +69,5 @@ fn a_missing_broken_or_foreign_file_is_ignored() {
     future.schema = 99;
     future.save(&path).unwrap();
     assert_eq!(Listening::load(&path), None);
-    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }

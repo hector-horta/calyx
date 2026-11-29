@@ -11,7 +11,7 @@ fn test_extract_token_from_mock_moz_cookies() {
     drop(conn);
 
     let token = extract_token_from_db_file(&tmp);
-    let _ = std::fs::remove_file(&tmp);
+    std::fs::remove_file(&tmp).ok();
     assert_eq!(token, Some("mock_token_123".to_string()));
 }
 
@@ -19,7 +19,7 @@ fn test_extract_token_from_mock_moz_cookies() {
 fn a_cookie_still_in_the_wal_is_found() {
     let tmp = std::env::temp_dir().join(format!("test_moz_wal_{}.sqlite", std::process::id()));
     for suffix in ["", "-wal", "-shm"] {
-        let _ = std::fs::remove_file(format!("{}{suffix}", tmp.display()));
+        std::fs::remove_file(format!("{}{suffix}", tmp.display())).ok();
     }
     // The writer stays open and never checkpoints, like a running Firefox.
     let conn = Connection::open(&tmp).unwrap();
@@ -33,7 +33,7 @@ fn a_cookie_still_in_the_wal_is_found() {
     let token = extract_token_from_db_file(&tmp);
     drop(conn);
     for suffix in ["", "-wal", "-shm"] {
-        let _ = std::fs::remove_file(format!("{}{suffix}", tmp.display()));
+        std::fs::remove_file(format!("{}{suffix}", tmp.display())).ok();
     }
     assert_eq!(token.as_deref(), Some("wal_token"));
 }

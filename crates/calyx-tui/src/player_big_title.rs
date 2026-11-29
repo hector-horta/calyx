@@ -95,7 +95,7 @@ pub fn big_title(app: &TuiApp, width: u16) -> Option<BigTitle> {
         .filter_map(|sep| full.find(sep))
         .min()
         .unwrap_or(full.len());
-    let short = full[..cut].trim_end();
+    let short = full.get(..cut).unwrap_or(full).trim_end();
     let cols = |t: &str| t.chars().count() as u16 * BIG_COL;
     let title = if cols(full) <= width { full } else { short };
     // The font only has ASCII: accents are dropped, other scripts keep the

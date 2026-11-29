@@ -15,7 +15,8 @@ impl TuiApp {
     {
         let tx = self.bg_tx.clone();
         tokio::spawn(async move {
-            let _ = tx.send(fut.await);
+            // The receiver is only gone once calyx is exiting.
+            tx.send(fut.await).ok();
         });
     }
 

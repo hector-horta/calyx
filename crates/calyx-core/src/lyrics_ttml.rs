@@ -63,37 +63,26 @@ pub fn parse_ttml(raw: &str) -> Vec<LyricLine> {
     let mut lines = Vec::new();
     let mut current_text = raw;
 
-    while let Some(p_start) = current_text.find("<p ") {
-        let rest = &current_text[p_start..];
-        if let Some(tag_end_pos) = rest.find('>') {
-            let tag_attrs = &rest[..tag_end_pos];
-
-            if let Some(p_close_pos) = rest[tag_end_pos..].find("</p>") {
-                let inner_content = &rest[tag_end_pos + 1..tag_end_pos + p_close_pos];
-                let text = decode_xml_entities(&strip_xml_tags(inner_content))
-                    .trim()
-                    .to_string();
-
-                if let Some(time_start) = tag_attrs.find("begin=\"") {
-                    let time_str = &tag_attrs[time_start + 7..];
-
-                    if let Some(quote_end_pos) = time_str.find('"') {
-                        let time_str = &time_str[..quote_end_pos];
-                        if let Some(time_ms) = parse_ttml_time(time_str)
-                            && !text.is_empty()
-                        {
-                            lines.push(LyricLine::new(time_ms, text));
-                        }
-                    }
-                }
-
-                current_text = &rest[tag_end_pos + p_close_pos + 4..];
-            } else {
-                break;
-            }
-        } else {
+    while let Some((_, after_p)) = current_text.split_once("<p ") {
+        let Some((tag_attrs, after_tag)) = after_p.split_once('>') else {
             break;
+        };
+        let Some((inner_content, after_close)) = after_tag.split_once("</p>") else {
+            break;
+        };
+        let text = decode_xml_entities(&strip_xml_tags(inner_content))
+            .trim()
+            .to_string();
+
+        if let Some((_, time_str)) = tag_attrs.split_once("begin=\"")
+            && let Some((time_str, _)) = time_str.split_once('"')
+            && let Some(time_ms) = parse_ttml_time(time_str)
+            && !text.is_empty()
+        {
+            lines.push(LyricLine::new(time_ms, text));
         }
+
+        current_text = after_close;
     }
 
     if !lines.is_empty() && lines.first().map(|l| l.time_ms >= 3000).unwrap_or(false) {

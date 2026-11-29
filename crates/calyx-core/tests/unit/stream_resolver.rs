@@ -18,7 +18,7 @@ fn track(id: &str, alt: Option<&str>) -> Track {
 
 fn temp_cache(name: &str) -> AudioCache {
     let dir = std::env::temp_dir().join(format!("calyx_resolver_{name}_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
     AudioCache::with_dir(dir, 10_000)
 }
 

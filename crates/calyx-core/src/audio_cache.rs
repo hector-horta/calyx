@@ -39,10 +39,12 @@ impl AudioCache {
         if !file.exists() {
             return None;
         }
-        let _ = fs::OpenOptions::new()
+        // Best effort: the time only orders what eviction removes first.
+        fs::OpenOptions::new()
             .write(true)
             .open(&file)
-            .and_then(|f| f.set_modified(SystemTime::now()));
+            .and_then(|f| f.set_modified(SystemTime::now()))
+            .ok();
         fs::read(&file).ok()
     }
 

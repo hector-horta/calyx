@@ -39,7 +39,9 @@ fn search_query(track: &Track) -> String {
 
 fn store(cache: &AudioCache, ids: &[&str], bytes: &[u8]) {
     for id in ids {
-        let _ = cache.put(id, bytes);
+        if let Err(e) = cache.put(id, bytes) {
+            tracing::debug!(error = %e, id, "cannot cache the stream");
+        }
     }
     cache.evict_if_needed();
 }
@@ -158,7 +160,10 @@ pub(crate) async fn prefetch(
     if ids.iter().any(|id| cache.contains(id)) {
         return;
     }
-    let _ = fetch_full(client, session, cache, track, &ids).await;
+    // No credentials (`Err(None)`) is not a failure worth a line.
+    if let Err(Some(note)) = fetch_full(client, session, cache, track, &ids).await {
+        tracing::debug!(%note, id = ?track.id, "prefetch failed");
+    }
 }
 
 #[cfg(test)]

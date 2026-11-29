@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn test_atomic_put_and_get() {
     let dir = std::env::temp_dir().join(format!("calyx_test_cache_{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(&dir).ok();
     let cache = AudioCache::with_dir(dir.clone(), 1024);
 
     assert!(cache.put("test_track_1", b"hello audio data").is_ok());
@@ -14,13 +14,13 @@ fn test_atomic_put_and_get() {
     assert!(cache.contains("test_track_1"));
     assert!(!cache.contains("non_existent"));
 
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
 fn get_refreshes_mtime_for_lru() {
     let dir = std::env::temp_dir().join(format!("calyx_test_touch_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
 
     let cache = AudioCache::with_dir(dir.clone(), 1024);
     cache.put("t1", b"abc").unwrap();
@@ -41,13 +41,13 @@ fn get_refreshes_mtime_for_lru() {
     let after = std::fs::metadata(&file).unwrap().modified().unwrap();
     assert!(after > old, "get() must refresh mtime so eviction is LRU");
 
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
 fn test_eviction_when_exceeding_quota() {
     let dir = std::env::temp_dir().join(format!("calyx_test_evict_{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(&dir).ok();
     let cache = AudioCache::with_dir(dir.clone(), 100);
 
     let data = vec![0u8; 60];
@@ -60,5 +60,5 @@ fn test_eviction_when_exceeding_quota() {
     assert!(evicted >= 1);
     assert!(cache.current_size() <= 75);
 
-    let _ = fs::remove_dir_all(&dir);
+    fs::remove_dir_all(&dir).ok();
 }

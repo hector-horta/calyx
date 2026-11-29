@@ -22,8 +22,10 @@ impl CatalogStore {
 
     pub fn open_path(path: impl AsRef<std::path::Path>) -> CalyxResult<Self> {
         let path = path.as_ref();
-        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-            let _ = std::fs::create_dir_all(dir);
+        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty())
+            && let Err(e) = std::fs::create_dir_all(dir)
+        {
+            tracing::warn!(error = %e, dir = %dir.display(), "cannot create the database dir");
         }
         let conn = Connection::open(path)?;
         Self::configure_database(&conn)?;

@@ -135,7 +135,7 @@ fn only_our_aside_names_are_cleaned_up() {
 #[test]
 fn a_leftover_aside_name_is_reused() {
     let dir = std::env::temp_dir().join(format!("calyx-aside-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).unwrap();
     let exe = dir.join(BIN_NAME);
     std::fs::write(aside_path(&exe, 0), b"older").unwrap();
@@ -163,7 +163,7 @@ fn retry_stops_at_the_first_success() {
 fn a_locked_calyx_old_is_skipped() {
     use std::os::windows::fs::OpenOptionsExt;
     let dir = std::env::temp_dir().join(format!("calyx-locked-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).unwrap();
     let exe = dir.join(BIN_NAME);
     std::fs::write(&exe, b"old").unwrap();

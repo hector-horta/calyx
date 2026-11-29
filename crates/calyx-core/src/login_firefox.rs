@@ -16,8 +16,9 @@ pub fn extract_token_from_db_file(db_path: &Path) -> Option<String> {
     // until its next checkpoint, so the snapshot needs it too.
     let side = |path: &Path, suffix: &str| PathBuf::from(format!("{}{suffix}", path.display()));
     let tmp_wal = side(&tmp_path, "-wal");
-    let _ = std::fs::remove_file(&tmp_wal);
-    let _ = std::fs::copy(side(db_path, "-wal"), &tmp_wal);
+    // A stale copy goes first; the browser may have no WAL at all.
+    std::fs::remove_file(&tmp_wal).ok();
+    std::fs::copy(side(db_path, "-wal"), &tmp_wal).ok();
 
     let res = (|| {
         let conn =
@@ -41,7 +42,7 @@ pub fn extract_token_from_db_file(db_path: &Path) -> Option<String> {
     })();
 
     for leftover in [tmp_path.clone(), tmp_wal, side(&tmp_path, "-shm")] {
-        let _ = std::fs::remove_file(leftover);
+        std::fs::remove_file(leftover).ok();
     }
     res
 }

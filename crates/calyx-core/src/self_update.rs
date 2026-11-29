@@ -92,7 +92,7 @@ fn is_aside_name(stem: &str, name: &str) -> bool {
 fn free_aside_path(exe: &Path) -> Option<PathBuf> {
     (0..MAX_ASIDE).map(|n| aside_path(exe, n)).find(|p| {
         // A missing or locked file are both fine here: `exists` decides.
-        let _ = std::fs::remove_file(p);
+        std::fs::remove_file(p).ok();
         !p.exists()
     })
 }
@@ -139,7 +139,7 @@ pub fn remove_old_binary() {
     for entry in entries.flatten() {
         if is_aside_name(&stem, &entry.file_name().to_string_lossy()) {
             // Best effort: a locked one is retried at the next start.
-            let _ = std::fs::remove_file(entry.path());
+            std::fs::remove_file(entry.path()).ok();
         }
     }
 }
@@ -207,12 +207,14 @@ fn replace_exe(exe: &Path, bytes: &[u8]) -> Result<()> {
         std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755))?;
     }
     if let Err(e) = retry(|| std::fs::rename(exe, &old)) {
-        let _ = std::fs::remove_file(&new);
+        std::fs::remove_file(&new).ok();
         return Err(e).context("cannot move the running binary aside");
     }
     if let Err(e) = retry(|| std::fs::rename(&new, exe)) {
-        let _ = std::fs::rename(&old, exe);
-        let _ = std::fs::remove_file(&new);
+        if let Err(back) = std::fs::rename(&old, exe) {
+            tracing::error!(error = %back, old = %old.display(), "cannot put the running binary back");
+        }
+        std::fs::remove_file(&new).ok();
         return Err(e).context("cannot put the new binary in place");
     }
     Ok(())

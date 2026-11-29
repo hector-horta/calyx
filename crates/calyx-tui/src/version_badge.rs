@@ -18,7 +18,8 @@ static NEWER: OnceLock<String> = OnceLock::new();
 pub fn start_check() {
     tokio::spawn(async {
         if let Some(tag) = calyx_core::update_check::newer_release(VERSION).await {
-            let _ = NEWER.set(tag);
+            // Only this one check ever sets it.
+            NEWER.set(tag).ok();
         }
     });
 }

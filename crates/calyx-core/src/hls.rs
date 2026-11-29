@@ -69,21 +69,19 @@ impl HlsStreamPlan {
 }
 
 fn extract_quoted_attr(line: &str, attr_key: &str) -> Option<String> {
-    let idx = line.find(attr_key)?;
-    let after = &line[idx + attr_key.len()..];
-    let stripped = after.strip_prefix('"')?;
-    let end = stripped.find('"')?;
-    Some(stripped[..end].to_string())
+    let (_, after) = line.split_once(attr_key)?;
+    let (value, _) = after.strip_prefix('"')?.split_once('"')?;
+    Some(value.to_string())
 }
 
 fn resolve_relative_url(base_url: &str, target: &str) -> String {
     if target.starts_with("http://") || target.starts_with("https://") {
         return target.to_string();
     }
-    let clean_base = match base_url.rfind('/') {
-        Some(pos) => &base_url[..=pos],
-        None => base_url,
-    };
+    let clean_base = base_url
+        .rfind('/')
+        .and_then(|pos| base_url.get(..=pos))
+        .unwrap_or(base_url);
     format!("{}{}", clean_base, target.trim_start_matches('/'))
 }
 

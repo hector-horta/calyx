@@ -32,3 +32,9 @@ crossterm = "0.28"
 symphonia = { version = "0.5", features = ["all"] }
 dirs = "6"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+string_slice = "deny"
+let_underscore_must_use = "deny"

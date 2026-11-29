@@ -22,7 +22,7 @@ fn platform_dir_gets_app_subfolder() {
 #[test]
 fn legacy_file_is_copied_once_and_kept() {
     let root = std::env::temp_dir().join(format!("calyx_paths_test_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
+    std::fs::remove_dir_all(&root).ok();
     std::fs::create_dir_all(&root).unwrap();
     let legacy = root.join("calyx_auth.json");
     let dest = root.join("new").join("calyx_auth.json");
@@ -36,5 +36,5 @@ fn legacy_file_is_copied_once_and_kept() {
     assert!(!adopt_legacy_file(&legacy, &dest));
     assert_eq!(std::fs::read_to_string(&dest).unwrap(), "old");
 
-    let _ = std::fs::remove_dir_all(&root);
+    std::fs::remove_dir_all(&root).ok();
 }

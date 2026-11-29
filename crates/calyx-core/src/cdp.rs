@@ -30,8 +30,8 @@ pub(crate) fn profile_devtools_port(profile_dir: &std::path::Path) -> Option<u16
 /// Splits `ws://127.0.0.1:<port><path>` into (port, path); loopback only.
 fn split_ws_url(ws_url: &str) -> Option<(u16, &str)> {
     let rest = ws_url.strip_prefix("ws://127.0.0.1:")?;
-    let slash = rest.find('/')?;
-    Some((rest[..slash].parse().ok()?, &rest[slash..]))
+    let (port, path) = rest.split_at_checked(rest.find('/')?)?;
+    Some((port.parse().ok()?, path))
 }
 
 #[derive(Debug, Deserialize)]
@@ -72,8 +72,9 @@ pub(crate) async fn send_cdp_command(ws_url: &str, json_cmd: &str) -> Option<Str
                 return None;
             }
             let out = read_ws_text_frame(&mut stream).await;
-            let _ = stream.write_all(&[0x88, 0x80, 0x00, 0x00, 0x00, 0x00]).await;
-            let _ = stream.shutdown().await;
+            // The answer is in: closing the socket politely is a courtesy.
+            stream.write_all(&[0x88, 0x80, 0x00, 0x00, 0x00, 0x00]).await.ok();
+            stream.shutdown().await.ok();
             return out;
         }
         None
