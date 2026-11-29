@@ -132,13 +132,18 @@ fn restore_terminal() {
     let _ = execute!(io::stdout(), LeaveAlternateScreen, crossterm::cursor::Show);
 }
 
-/// Restores the terminal before the default panic message is printed.
+/// A panic on the main thread ends calyx: the terminal is restored before
+/// the default message prints. One on a helper thread (a task, the Linux
+/// media-controls service) does not: it is only logged, and the screen stays.
 fn install_panic_hook() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        restore_terminal();
-        tracing::error!(%info, "panic");
-        previous(info);
+        let main = std::thread::current().name() == Some("main");
+        tracing::error!(%info, main, "panic");
+        if main {
+            restore_terminal();
+            previous(info);
+        }
     }));
 }
 

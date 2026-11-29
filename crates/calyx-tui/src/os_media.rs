@@ -7,8 +7,19 @@ use calyx_core::now_playing::{NowPlaying, PlayState};
 use souvlaki::{
     MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig,
 };
+use std::ffi::OsString;
+use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
+
+/// Whether a D-Bus session bus is there to connect to: its address is set,
+/// or its socket exists in the runtime dir (what zbus falls back to).
+/// souvlaki only connects later, on a thread that panics when it cannot.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn has_session_bus(address: Option<OsString>, runtime_dir: Option<PathBuf>) -> bool {
+    address.is_some_and(|a| !a.is_empty())
+        || runtime_dir.is_some_and(|dir| dir.join("bus").exists())
+}
 
 pub struct OsMedia {
     controls: MediaControls,
@@ -22,6 +33,15 @@ impl OsMedia {
     /// Registers calyx with the OS media controls; `None` when the OS has
     /// none to offer (it is logged at debug level, never shown as an error).
     pub fn start() -> Option<Self> {
+        // Over SSH there is usually no session bus: MPRIS stays off.
+        #[cfg(target_os = "linux")]
+        if !has_session_bus(
+            std::env::var_os("DBUS_SESSION_BUS_ADDRESS"),
+            std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
+        ) {
+            tracing::debug!("no D-Bus session bus: no OS media controls");
+            return None;
+        }
         // The overlay names the session after this identity ("Calyx").
         #[cfg(windows)]
         crate::os_media_identity::register();
@@ -100,3 +120,7 @@ impl OsMedia {
         self.events.try_recv().ok()
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/os_media.rs"]
+mod tests;
