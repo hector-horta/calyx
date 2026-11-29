@@ -182,7 +182,14 @@ impl StreamingBackend for AppleMusicBackend {
         let (dev, usr, _) = self.user_ctx();
         crate::library::require_session(&dev, &usr)?;
         let client = self.client();
-        let album_id = crate::catalog_album::resolve_album_id(&client, track).await?;
+        let album_id = match crate::catalog_album::resolve_album_id(&client, track).await {
+            Ok(id) => id,
+            Err(err) => {
+                let http = client.http();
+                let explain = crate::library_album::explain_missing_album;
+                return Err(explain(http, &dev, &usr, track, err).await);
+            }
+        };
         crate::library_write::add_album_to_library(client.http(), &dev, &usr, &album_id).await
     }
 

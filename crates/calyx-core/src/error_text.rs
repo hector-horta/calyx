@@ -88,6 +88,18 @@ pub(crate) fn release_not_published(lang: Language) -> String {
     }
 }
 
+/// The album's release left the catalog: it cannot be added again.
+pub(crate) fn album_gone(lang: Language) -> String {
+    match lang {
+        Language::Es => "Apple retiró este álbum del catálogo; tus canciones de él siguen en tu \
+                         biblioteca ('o' lo abre)"
+            .to_string(),
+        Language::En => "Apple removed this album from its catalog; your songs from it are \
+                         still in your library ('o' opens it)"
+            .to_string(),
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/unit/error_text.rs"]
 mod tests;

@@ -10,6 +10,7 @@ fn each_text_exists_in_both_languages() {
             login_window_closed(lang),
             login_timeout(lang),
             release_not_published(lang),
+            album_gone(lang),
         ] {
             assert!(!text.is_empty());
         }
