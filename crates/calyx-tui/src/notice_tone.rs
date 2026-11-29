@@ -62,7 +62,8 @@ impl Msg<'_> {
             | Msg::AlbumError(..)
             | Msg::AlbumAddError { .. }
             | Msg::LoginError(..)
-            | Msg::AudioError(..) => Some(Tone::Error),
+            | Msg::AudioError(..)
+            | Msg::UpdateFailed { .. } => Some(Tone::Error),
             Msg::Picker(p) => p.tone(),
             _ => None,
         }

@@ -5,8 +5,12 @@
 //! only its `calyx`/`calyx.exe` entry is extracted, as `calyx.new` beside the
 //! running binary. Windows cannot overwrite or delete a running exe but can
 //! rename it, so the swap is: `calyx.exe` → `calyx.old`, `calyx.new` →
-//! `calyx.exe`. The next start deletes `calyx.old` (`remove_old_binary`).
+//! `calyx.exe`. The next start deletes the old binary (`remove_old_binary`).
 //! The running process keeps its old image; the new version runs on restart.
+//!
+//! A `calyx.old` that cannot be deleted (a calyx from it is still running)
+//! is skipped for `calyx-1.old`, `calyx-2.old`…, and each rename is retried
+//! for a moment, since an antivirus may hold a freshly written exe.
 
 use crate::update_check::parse_version;
 use anyhow::{Context, Result, bail};
@@ -20,6 +24,11 @@ const DOWNLOAD_BASE: &str = "https://github.com/hector-horta/calyx/releases/down
 const MAX_DOWNLOAD_BYTES: usize = 64 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(120);
 const BIN_NAME: &str = if cfg!(windows) { "calyx.exe" } else { "calyx" };
+/// Names tried to set the running binary aside (`calyx.old`, `calyx-1.old`…).
+const MAX_ASIDE: usize = 10;
+/// Tries of each rename, `RENAME_PAUSE` apart (about 2 s in all).
+const RENAME_TRIES: u32 = 10;
+const RENAME_PAUSE: Duration = Duration::from_millis(200);
 /// Lowercase path pieces of package-manager installs, which update themselves.
 const MANAGED_PATHS: [&str; 6] = [
     ".cargo",
@@ -54,9 +63,51 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
-/// `calyx.exe` → `calyx.old` (also `calyx` → `calyx.old`).
-fn old_path(exe: &Path) -> PathBuf {
-    exe.with_extension("old")
+/// Where the running binary goes aside: `calyx.old` for `n` = 0, then
+/// `calyx-1.old`, `calyx-2.old`… (also without `.exe`).
+fn aside_path(exe: &Path, n: usize) -> PathBuf {
+    if n == 0 {
+        return exe.with_extension("old");
+    }
+    let stem = exe
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    exe.with_file_name(format!("{stem}-{n}.old"))
+}
+
+/// Whether `name` is a binary an update set aside for the exe named `stem`.
+fn is_aside_name(stem: &str, name: &str) -> bool {
+    let Some(rest) = name.strip_prefix(stem).and_then(|r| r.strip_suffix(".old")) else {
+        return false;
+    };
+    rest.is_empty()
+        || rest
+            .strip_prefix('-')
+            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// The first aside name that is free once older leftovers are deleted; a
+/// locked one (a calyx started from it still runs) is skipped.
+fn free_aside_path(exe: &Path) -> Option<PathBuf> {
+    (0..MAX_ASIDE).map(|n| aside_path(exe, n)).find(|p| {
+        // A missing or locked file are both fine here: `exists` decides.
+        let _ = std::fs::remove_file(p);
+        !p.exists()
+    })
+}
+
+/// Runs `op` until it succeeds, at most `RENAME_TRIES` times.
+fn retry<T>(mut op: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    let mut result = op();
+    for _ in 1..RENAME_TRIES {
+        if result.is_ok() {
+            break;
+        }
+        std::thread::sleep(RENAME_PAUSE);
+        result = op();
+    }
+    result
 }
 
 /// Whether `path` is the binary at the archive root (`calyx` or `./calyx`).
@@ -72,10 +123,24 @@ fn is_managed(exe: &Path) -> bool {
     MANAGED_PATHS.iter().any(|piece| path.contains(piece))
 }
 
-/// Deletes the binary left by the last update (best effort, at startup).
+/// Deletes every binary earlier updates set aside next to calyx (best
+/// effort, at startup; one still in use stays until a later start).
 pub fn remove_old_binary() {
-    if let Ok(exe) = std::env::current_exe() {
-        let _ = std::fs::remove_file(old_path(&exe));
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let (Some(dir), Some(stem)) = (exe.parent(), exe.file_stem()) else {
+        return;
+    };
+    let stem = stem.to_string_lossy();
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if is_aside_name(&stem, &entry.file_name().to_string_lossy()) {
+            // Best effort: a locked one is retried at the next start.
+            let _ = std::fs::remove_file(entry.path());
+        }
     }
 }
 
@@ -128,23 +193,24 @@ fn binary_from_tar_gz(archive: &[u8]) -> Result<Vec<u8>> {
     bail!("{BIN_NAME} not found in the tar.gz")
 }
 
-/// Writes `bytes` as `calyx.new`, moves the running binary to `calyx.old`
-/// and the new one into its place; on failure the running binary is put back.
+/// Writes `bytes` as `calyx.new`, moves the running binary aside (a free
+/// `.old` name) and the new one into its place, retrying each rename for a
+/// moment; on failure the running binary is put back.
 fn replace_exe(exe: &Path, bytes: &[u8]) -> Result<()> {
     let new = exe.with_extension("new");
-    let old = old_path(exe);
+    let old = free_aside_path(exe)
+        .context("every name to set the running binary aside is in use (calyx still running?)")?;
     std::fs::write(&new, bytes).with_context(|| format!("cannot write {}", new.display()))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755))?;
     }
-    let _ = std::fs::remove_file(&old);
-    if let Err(e) = std::fs::rename(exe, &old) {
+    if let Err(e) = retry(|| std::fs::rename(exe, &old)) {
         let _ = std::fs::remove_file(&new);
         return Err(e).context("cannot move the running binary aside");
     }
-    if let Err(e) = std::fs::rename(&new, exe) {
+    if let Err(e) = retry(|| std::fs::rename(&new, exe)) {
         let _ = std::fs::rename(&old, exe);
         let _ = std::fs::remove_file(&new);
         return Err(e).context("cannot put the new binary in place");
@@ -154,7 +220,14 @@ fn replace_exe(exe: &Path, bytes: &[u8]) -> Result<()> {
 
 /// Downloads the content from `url` into a byte vector, respecting timeout and size limits.
 async fn download(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> {
-    let mut response = client.get(url).send().await?.error_for_status()?;
+    let response = client.get(url).send().await?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        bail!(
+            "{}",
+            crate::error_text::release_not_published(crate::error_text::ui_language())
+        );
+    }
+    let mut response = response.error_for_status()?;
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await? {
         bytes.extend_from_slice(&chunk);
@@ -194,7 +267,10 @@ pub async fn install(tag: &str) -> Result<()> {
     } else {
         binary_from_tar_gz(&archive)?
     };
-    replace_exe(&exe, &binary)
+    // Renames are retried with pauses: keep them off the async workers.
+    tokio::task::spawn_blocking(move || replace_exe(&exe, &binary))
+        .await
+        .context("the update task stopped")?
 }
 
 #[cfg(test)]
