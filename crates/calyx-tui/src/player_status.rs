@@ -19,19 +19,12 @@ const METER: [&str; 4] = ["▂", "▄", "▆", "█"];
 /// Elapsed seconds, total seconds and played ratio (0..=1).
 pub fn progress(app: &TuiApp) -> (u64, u64, f64) {
     let (elapsed, total) = app.playback_progress();
-    let elap = elapsed.as_secs();
-    let tot = total.as_secs().max(
-        app.current_track
-            .as_ref()
-            .map(|t| t.duration_ms / 1000)
-            .unwrap_or(0),
-    );
-    let ratio = if tot > 0 {
-        (elapsed.as_millis() as f64 / (tot as f64 * 1000.0)).clamp(0.0, 1.0)
-    } else {
+    let ratio = if total.is_zero() {
         0.0
+    } else {
+        (elapsed.as_secs_f64() / total.as_secs_f64()).clamp(0.0, 1.0)
     };
-    (elap, tot, ratio)
+    (elapsed.as_secs(), total.as_secs(), ratio)
 }
 
 fn time_span(app: &TuiApp) -> Span<'static> {
