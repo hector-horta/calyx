@@ -77,6 +77,11 @@ pub enum Msg<'a> {
     PlayingList,
     RecentOpened,
     AudioError(&'a str),
+    /// The self-update ('V' twice) failed, with the reason.
+    UpdateFailed {
+        tag: &'a str,
+        err: &'a str,
+    },
     SyncingLyrics,
     HintCache,
     HintFull,
@@ -216,6 +221,8 @@ impl Msg<'_> {
             (Msg::LoginOk, En) => "Apple Music session verified.".to_string(),
             (Msg::LoginError(err), Es) => format!("Error de login en Apple: {err}"),
             (Msg::LoginError(err), En) => format!("Apple login failed: {err}"),
+            (Msg::UpdateFailed { tag, err }, Es) => format!("No se pudo instalar la {tag}: {err}"),
+            (Msg::UpdateFailed { tag, err }, En) => format!("Could not install {tag}: {err}"),
             (Msg::HelpOpened, Es) => "Ayuda de atajos (1-5 o Tab para volver).".to_string(),
             (Msg::HelpOpened, En) => "Keyboard help (1-5 or Tab to go back).".to_string(),
             (Msg::LoadingAudio { artist, title }, Es) => {

@@ -96,3 +96,16 @@ fn list_kind_is_localized_inside_messages() {
     assert_eq!(msg.text(Language::Es), "Biblioteca: 50 pistas.");
     assert_eq!(msg.text(Language::En), "Library: 50 tracks.");
 }
+
+#[test]
+fn a_failed_update_shows_its_reason() {
+    let msg = Msg::UpdateFailed {
+        tag: "v0.1.30",
+        err: "cannot move the running binary aside",
+    };
+    assert_eq!(msg.tone(), Some(crate::notice::Tone::Error));
+    let es = msg.text(calyx_core::Language::Es);
+    assert!(es.starts_with("No se pudo instalar la v0.1.30") && es.ends_with("aside"));
+    let en = msg.text(calyx_core::Language::En);
+    assert!(en.starts_with("Could not install v0.1.30"));
+}

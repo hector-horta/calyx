@@ -101,8 +101,84 @@ fn the_running_binary_is_swapped_for_the_new_one() {
 
     replace_exe(&exe, b"new").unwrap();
     assert_eq!(std::fs::read(&exe).unwrap(), b"new");
-    assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old");
+    assert_eq!(std::fs::read(aside_path(&exe, 0)).unwrap(), b"old");
     assert!(!exe.with_extension("new").exists());
 
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn aside_names_are_numbered_after_the_first() {
+    let exe = Path::new("/apps/calyx.exe");
+    assert_eq!(aside_path(exe, 0), Path::new("/apps/calyx.old"));
+    assert_eq!(aside_path(exe, 2), Path::new("/apps/calyx-2.old"));
+    let unix = Path::new("/apps/calyx");
+    assert_eq!(aside_path(unix, 1), Path::new("/apps/calyx-1.old"));
+}
+
+#[test]
+fn only_our_aside_names_are_cleaned_up() {
+    for name in ["calyx.old", "calyx-1.old", "calyx-12.old"] {
+        assert!(is_aside_name("calyx", name), "{name}");
+    }
+    for name in [
+        "calyx.exe",
+        "calyx-tui.old",
+        "calyx-.old",
+        "other.old",
+        "calyx.old.bak",
+    ] {
+        assert!(!is_aside_name("calyx", name), "{name}");
+    }
+}
+
+#[test]
+fn a_leftover_aside_name_is_reused() {
+    let dir = std::env::temp_dir().join(format!("calyx-aside-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let exe = dir.join(BIN_NAME);
+    std::fs::write(aside_path(&exe, 0), b"older").unwrap();
+    // Deletable, so the first name is free again.
+    assert_eq!(free_aside_path(&exe), Some(aside_path(&exe, 0)));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn retry_stops_at_the_first_success() {
+    let mut calls = 0;
+    let result = retry(|| {
+        calls += 1;
+        if calls < 3 {
+            Err(std::io::Error::other("busy"))
+        } else {
+            Ok(calls)
+        }
+    });
+    assert_eq!(result.unwrap(), 3);
+}
+
+#[cfg(windows)]
+#[test]
+fn a_locked_calyx_old_is_skipped() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = std::env::temp_dir().join(format!("calyx-locked-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let exe = dir.join(BIN_NAME);
+    std::fs::write(&exe, b"old").unwrap();
+    std::fs::write(aside_path(&exe, 0), b"still running").unwrap();
+    // No sharing: like the image of a calyx still running, it cannot be deleted.
+    let lock = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(aside_path(&exe, 0))
+        .unwrap();
+
+    replace_exe(&exe, b"new").unwrap();
+    assert_eq!(std::fs::read(&exe).unwrap(), b"new");
+    assert_eq!(std::fs::read(aside_path(&exe, 1)).unwrap(), b"old");
+
+    drop(lock);
     std::fs::remove_dir_all(&dir).unwrap();
 }

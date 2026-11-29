@@ -112,7 +112,8 @@ impl TuiApp {
         match res {
             Ok(()) => self.update = UpdateState::Installed,
             Err(err) => {
-                tracing::warn!(%tag, error = %err, "self-update failed");
+                // Shown with its reason (and so logged); the page opens too.
+                self.say(crate::messages::Msg::UpdateFailed { tag, err: &err });
                 self.update = UpdateState::Failed(Instant::now());
                 crate::version_badge::open_release(self);
             }
