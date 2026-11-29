@@ -21,7 +21,7 @@ fn free_port_is_nonzero() {
 #[test]
 fn devtools_port_is_read_from_profile() {
     let dir = std::env::temp_dir().join(format!("calyx_cdp_test_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).unwrap();
     assert_eq!(profile_devtools_port(&dir), None);
     std::fs::write(
@@ -30,5 +30,5 @@ fn devtools_port_is_read_from_profile() {
     )
     .unwrap();
     assert_eq!(profile_devtools_port(&dir), Some(51234));
-    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::remove_dir_all(&dir).ok();
 }

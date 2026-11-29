@@ -36,20 +36,23 @@ impl TuiApp {
                 let (backend, tx, id) = (backend.clone(), tx.clone(), track.id.clone());
                 tokio::spawn(async move {
                     if let Ok(bytes) = backend.fetch_artwork(&url).await {
-                        let _ = tx.send(BgEvent::ArtworkReady(
+                        // The receiver is only gone once calyx is exiting.
+                        tx.send(BgEvent::ArtworkReady(
                             id,
                             TerminalCoverArt::from_jpeg_or_seed(Some(&bytes), &seed),
-                        ));
+                        ))
+                        .ok();
                     }
                 });
             }
             let (audio, lyrics) =
                 tokio::join!(backend.resolve_audio(&track), backend.fetch_lyrics(&track));
-            let _ = tx.send(BgEvent::AudioReady(
+            tx.send(BgEvent::AudioReady(
                 track,
                 audio.map_err(|e| e.to_string()),
                 lyrics,
-            ));
+            ))
+            .ok();
         }));
     }
 
@@ -133,7 +136,7 @@ impl TuiApp {
         let (backend, tx) = (self.backend.clone(), self.bg_tx.clone());
         tokio::spawn(async move {
             backend.prefetch_audio(&next).await;
-            let _ = tx.send(BgEvent::PrefetchDone(id));
+            tx.send(BgEvent::PrefetchDone(id)).ok();
         });
     }
 }

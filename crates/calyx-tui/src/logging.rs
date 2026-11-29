@@ -23,7 +23,7 @@ fn rotate(path: &Path, max_bytes: u64) {
         && meta.len() > max_bytes
     {
         // Best effort: a log that cannot move just keeps growing.
-        let _ = std::fs::rename(path, path.with_extension("log.1"));
+        std::fs::rename(path, path.with_extension("log.1")).ok();
     }
 }
 

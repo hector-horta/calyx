@@ -192,14 +192,14 @@ pub fn extract_jwt_from_bundle(js: &str) -> Option<String> {
         "eyJhbGciOiJFUzI1NiIs",
     ];
     for prefix in prefixes {
-        if let Some(start) = js.find(prefix) {
-            let tail = &js[start..];
-            if let Some(end) = tail.find(|c: char| c == '"' || c == '\'' || c.is_whitespace()) {
-                let token = &tail[..end];
-                if token.split('.').count() == 3 && token.len() > 120 {
-                    return Some(token.to_string());
-                }
-            }
+        if let Some(tail) = js.find(prefix).and_then(|start| js.get(start..))
+            && let Some(token) = tail
+                .find(|c: char| c == '"' || c == '\'' || c.is_whitespace())
+                .and_then(|end| tail.get(..end))
+            && token.split('.').count() == 3
+            && token.len() > 120
+        {
+            return Some(token.to_string());
         }
     }
     None

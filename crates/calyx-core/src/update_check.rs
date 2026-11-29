@@ -137,8 +137,9 @@ pub async fn newer_release(current: &str) -> Option<String> {
     let answer = fetch_latest(etag.as_deref()).await;
     let (latest, to_save) = resolve(cached, answer, now_secs());
     if let Some(json) = to_save.and_then(|c| serde_json::to_string(&c).ok()) {
-        let _ = std::fs::create_dir_all(crate::paths::data_dir());
-        let _ = std::fs::write(&path, json);
+        // Best effort: without the cache the next start just asks again.
+        std::fs::create_dir_all(crate::paths::data_dir()).ok();
+        std::fs::write(&path, json).ok();
     }
     let latest = latest?;
     is_newer(&latest, current).then_some(latest)

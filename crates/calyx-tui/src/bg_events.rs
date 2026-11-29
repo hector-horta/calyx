@@ -132,7 +132,9 @@ impl TuiApp {
                 }
                 if view == ActiveView::Home {
                     for t in &list {
-                        let _ = self.store.upsert_track(t);
+                        if let Err(e) = self.store.upsert_track(t) {
+                            tracing::warn!(error = %e, "cannot save a Home track");
+                        }
                     }
                 }
                 self.say(Msg::ListLoaded {

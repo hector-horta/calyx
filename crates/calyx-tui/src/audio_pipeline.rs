@@ -16,7 +16,9 @@ impl TuiApp {
         let tx = self.bg_tx.clone();
         tokio::task::spawn_blocking(move || {
             let res = decode_track(bytes).map_err(|e| e.to_string());
-            let _ = tx.send(BgEvent::AudioDecoded(track, res, lyrics, hint));
+            // The receiver is only gone once calyx is exiting.
+            tx.send(BgEvent::AudioDecoded(track, res, lyrics, hint))
+                .ok();
         });
     }
 

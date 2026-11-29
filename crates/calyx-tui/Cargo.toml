@@ -35,3 +35,6 @@ objc = "0.2.7"
 [target.'cfg(windows)'.build-dependencies]
 # Name and icon embedded in calyx.exe (build.rs).
 winresource = "0.1.34"
+
+[lints]
+workspace = true

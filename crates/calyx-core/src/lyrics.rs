@@ -27,11 +27,8 @@ pub fn parse_lrc(raw: &str) -> Vec<LyricLine> {
         if s.is_empty() {
             continue;
         }
-        if let Some(close) = s.find(']')
-            && s.starts_with('[')
-        {
-            let tag = &s[1..close];
-            let text = s[close + 1..].trim();
+        if let Some((tag, text)) = s.strip_prefix('[').and_then(|r| r.split_once(']')) {
+            let text = text.trim();
             if let Some((m_str, s_str)) = tag.split_once(':')
                 && let (Ok(mins), Ok(secs)) = (m_str.parse::<u64>(), s_str.parse::<f64>())
             {

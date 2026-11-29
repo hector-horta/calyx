@@ -128,8 +128,8 @@ async fn main() -> Result<()> {
 
 /// Leaves raw mode and the alternate screen; errors are ignored (best effort).
 fn restore_terminal() {
-    let _ = disable_raw_mode();
-    let _ = execute!(io::stdout(), LeaveAlternateScreen, crossterm::cursor::Show);
+    disable_raw_mode().ok();
+    execute!(io::stdout(), LeaveAlternateScreen, crossterm::cursor::Show).ok();
 }
 
 /// A panic on the main thread ends calyx: the terminal is restored before

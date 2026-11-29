@@ -42,7 +42,9 @@ impl TuiApp {
             }
         } else if self.active_view == ActiveView::Home && !self.tracks.is_empty() {
             let removed = self.tracks.remove(self.selected_index);
-            let _ = self.store.delete_track(&removed.id);
+            if let Err(e) = self.store.delete_track(&removed.id) {
+                tracing::warn!(error = %e, "cannot remove a Home track");
+            }
             if self.tracks.is_empty() {
                 self.selected_index = 0;
                 self.list_state.select(None);
@@ -60,7 +62,9 @@ impl TuiApp {
             self.queue_state.select(None);
             self.say(Msg::QueueCleared);
         } else if self.active_view == ActiveView::Home {
-            let _ = self.store.clear_all_tracks();
+            if let Err(e) = self.store.clear_all_tracks() {
+                tracing::warn!(error = %e, "cannot clear the Home tracks");
+            }
             self.tracks.clear();
             self.selected_index = 0;
             self.list_state.select(None);

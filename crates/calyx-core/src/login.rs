@@ -35,8 +35,9 @@ impl LoginBrowserGuard {
         let _ = send_cdp_command(&self.ws_url, r#"{"id":99,"method":"Browser.close"}"#).await;
         tokio::time::sleep(Duration::from_millis(350)).await;
         if let Some(mut c) = self.child.take() {
-            let _ = c.kill();
-            let _ = c.wait();
+            // Browser.close may have ended it already.
+            c.kill().ok();
+            c.wait().ok();
         }
     }
 }
@@ -44,8 +45,8 @@ impl LoginBrowserGuard {
 impl Drop for LoginBrowserGuard {
     fn drop(&mut self) {
         if let Some(mut c) = self.child.take() {
-            let _ = c.kill();
-            let _ = c.wait();
+            c.kill().ok();
+            c.wait().ok();
         }
     }
 }
@@ -82,7 +83,9 @@ pub async fn interactive_apple_login(
         _ => unreachable!(),
     };
     let profile_dir = calyx_browser_profile_dir();
-    let _ = std::fs::create_dir_all(&profile_dir);
+    if let Err(e) = std::fs::create_dir_all(&profile_dir) {
+        tracing::warn!(error = %e, dir = %profile_dir.display(), "cannot create the browser profile dir");
+    }
 
     // A window left over on *our* profile would keep the profile locked, so
     // close it. Only that browser: its port comes from our own profile dir.
@@ -166,8 +169,8 @@ pub async fn interactive_apple_login(
         }
     }
 
-    let _ = child.kill();
-    let _ = child.wait();
+    child.kill().ok();
+    child.wait().ok();
     Err(CalyxError::LoginTimeout)
 }
 
