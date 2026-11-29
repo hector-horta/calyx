@@ -60,3 +60,11 @@ fn stopping_clears_once() {
 
     assert_eq!(due(None, None, None, None), Due::default());
 }
+
+#[test]
+fn a_seek_publishes_at_once_even_when_paused() {
+    let s = song("1", PlayState::Paused);
+    // `position_jumped` clears both timestamps.
+    let d = due(Some(&s), Some(&s), None, None);
+    assert!(d.os && d.file && !d.new_song);
+}

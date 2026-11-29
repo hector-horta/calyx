@@ -4,7 +4,7 @@
 use crate::app::TuiApp;
 use calyx_core::PlaybackStatus;
 use calyx_core::now_playing::{self, NowPlaying, PlayState, REFRESH_EVERY, SCHEMA};
-use souvlaki::MediaControlEvent;
+use souvlaki::{MediaControlEvent, MediaPosition, SeekDirection};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -38,9 +38,11 @@ fn due(
         Some(k) => {
             let changed = shown != Some(k);
             let new_song = shown.is_none_or(|s| s.0 != k.0);
+            // Never published (or a seek reset it): publish now, paused too.
             let os = changed
+                || os_at.is_none()
                 || (k.1 == PlayState::Playing
-                    && os_at.is_none_or(|t| t.elapsed() >= POSITION_EVERY));
+                    && os_at.is_some_and(|t| t.elapsed() >= POSITION_EVERY));
             let file = changed || file_at.is_none_or(|t| t.elapsed() >= REFRESH_EVERY);
             Due {
                 new_song,
@@ -77,6 +79,13 @@ impl Publisher {
             os_at: None,
             file_at: None,
         }
+    }
+
+    /// The position jumped (a seek): publish it on the next sync instead of
+    /// waiting for the usual schedule.
+    pub fn position_jumped(&mut self) {
+        self.os_at = None;
+        self.file_at = None;
     }
 
     /// The next media key pressed, if the OS controls are on.
@@ -184,8 +193,8 @@ impl TuiApp {
         }
     }
 
-    /// Applies the media keys pressed since the last turn (play/pause, next,
-    /// previous, stop). Seeking is not supported and is ignored.
+    /// Applies the media keys pressed since the last turn: play/pause, next,
+    /// previous, stop, seek and "go to position".
     pub fn handle_media_keys(&mut self) {
         while let Some(event) = self.now_playing.next_event() {
             let status = self.playback_status();
@@ -198,6 +207,13 @@ impl TuiApp {
                 MediaControlEvent::Next => self.skip_next(),
                 MediaControlEvent::Previous => self.play_previous(),
                 MediaControlEvent::Stop => self.audio.stop(),
+                MediaControlEvent::Seek(dir) => {
+                    self.seek_by(crate::seek::SEEK_STEP, dir == SeekDirection::Backward)
+                }
+                MediaControlEvent::SeekBy(dir, step) => {
+                    self.seek_by(step, dir == SeekDirection::Backward)
+                }
+                MediaControlEvent::SetPosition(MediaPosition(to)) => self.seek_to(to),
                 _ => {}
             }
         }

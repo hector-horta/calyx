@@ -124,6 +124,7 @@ To unlock full-length playback, your personal library, and your playlists:
 | <kbd>Enter</kbd> | **Play** selected track |
 | <kbd>Space</kbd> | **Pause / Resume** playback |
 | <kbd>&lt;</kbd> / <kbd>&gt;</kbd> *(or <kbd>,</kbd> / <kbd>.</kbd>)* | **Previous / Next** track in queue |
+| <kbd>←</kbd> / <kbd>→</kbd> | **Seek** 10 s back / forward (media keys and the OS controls can seek too) |
 | <kbd>+</kbd> / <kbd>-</kbd> | **Volume Up / Down** (±5%) |
 | <kbd>s</kbd> | **Toggle Shuffle** (`🔀 ON` / `OFF`) |
 | <kbd>r</kbd> | **Toggle Repeat** (`🔁 All` ➔ `🔂 One` ➔ `Off`) |
