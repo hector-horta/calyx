@@ -20,20 +20,20 @@ What can still go wrong for a user today. [Milestone](https://github.com/hector-
 - [#82](https://github.com/hector-horta/calyx/issues/82) Catalog fallback may cache a different version of a song
 - [#83](https://github.com/hector-horta/calyx/issues/83) Verify the draft-first release workflow on the next tag
 
-## 0.3 — Code quality
-
-The rest of the code quality review. [Milestone](https://github.com/hector-horta/calyx/milestone/2)
-
-- [#84](https://github.com/hector-horta/calyx/issues/84) Split the files over 300 lines: `i18n`, `drm`, `wv_crypto`, `login`
-- [#85](https://github.com/hector-horta/calyx/issues/85) Enable strict clippy lints and a line-limit test
-
-## 0.4 — Player basics
+## 0.3 — Player basics
 
 What a finished player is still missing. [Milestone](https://github.com/hector-horta/calyx/milestone/3)
 
 - [#86](https://github.com/hector-horta/calyx/issues/86) Seek forward and backward
 - [#87](https://github.com/hector-horta/calyx/issues/87) Remember the queue, volume, shuffle and repeat across restarts
 - [#88](https://github.com/hector-horta/calyx/issues/88) Linux: a `.desktop` entry so the media controls show calyx's icon
+
+## 0.4 — Code quality
+
+The rest of the code quality review, after the player features so it also covers their new code. [Milestone](https://github.com/hector-horta/calyx/milestone/2)
+
+- [#84](https://github.com/hector-horta/calyx/issues/84) Split the files over 300 lines: `i18n`, `drm`, `wv_crypto`, `login`
+- [#85](https://github.com/hector-horta/calyx/issues/85) Enable strict clippy lints and a line-limit test
 
 ## 0.5 — Distribution
 
