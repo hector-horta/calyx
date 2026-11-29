@@ -80,6 +80,8 @@ pub mod queue;
 mod sections;
 /// Installs a newer release over the running binary.
 pub mod self_update;
+/// Whether a catalog hit is the same recording (version and length).
+mod song_match;
 /// Precomputed visualizer frames.
 pub mod spectrum;
 /// Cache → full stream → preview strategy behind the facade.

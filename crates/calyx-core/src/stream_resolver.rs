@@ -10,6 +10,7 @@ use crate::auth::SessionConfig;
 use crate::backend::{AudioSource, ResolvedAudio};
 use crate::error::{CalyxError, CalyxResult};
 use crate::models::Track;
+use crate::song_match::is_same_recording;
 
 /// Ids worth trying for a track: its own id and, if different, its library
 /// id (`i.…`), which keeps working when Apple drops the catalog id.
@@ -87,12 +88,12 @@ async fn fetch_full(
             Err(e) => note = Some(e.to_string()),
         }
     }
-    // Same-song catalog hits only: anything else could be cached under the
-    // original id and play the wrong version forever.
+    // The same recording only (version and length checked): what passes is
+    // cached under the original id and would replace it for good.
     if let Ok(found) = client.search_catalog(&search_query(track), 4).await {
         for cat in found
             .into_iter()
-            .filter(|c| track.is_same_song(c) && !ids.contains(&c.id))
+            .filter(|c| is_same_recording(track, c) && !ids.contains(&c.id))
         {
             match client.fetch_full_track_stream(&cat.id, &wvd).await {
                 Ok(bytes) => {
