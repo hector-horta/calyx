@@ -26,7 +26,6 @@ What a finished player is still missing. [Milestone](https://github.com/hector-h
 
 - [#86](https://github.com/hector-horta/calyx/issues/86) Seek forward and backward
 - [#87](https://github.com/hector-horta/calyx/issues/87) Remember the queue, volume, shuffle and repeat across restarts
-- [#88](https://github.com/hector-horta/calyx/issues/88) Linux: a `.desktop` entry so the media controls show calyx's icon
 
 ## 0.4 — Code quality
 
@@ -51,6 +50,10 @@ Getting calyx onto machines without friction. [Milestone](https://github.com/hec
 - [#93](https://github.com/hector-horta/calyx/issues/93) A manual test checklist per OS for each release
 - [#94](https://github.com/hector-horta/calyx/issues/94) Decide how calyx presents DRM decryption and its audio cache
 - [#95](https://github.com/hector-horta/calyx/issues/95) Ship `1.0.0-rc.1`, then `1.0.0`
+
+## Waiting on other projects
+
+- [#88](https://github.com/hector-horta/calyx/issues/88) Linux: a `.desktop` entry so the media controls show calyx's icon: needs the `DesktopEntry` support coming in [souvlaki](https://github.com/Sinono3/souvlaki) 1.0
 
 ## After 1.0
 
