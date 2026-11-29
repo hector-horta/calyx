@@ -222,7 +222,10 @@ fn replace_exe(exe: &Path, bytes: &[u8]) -> Result<()> {
 async fn download(client: &reqwest::Client, url: &str) -> Result<Vec<u8>> {
     let response = client.get(url).send().await?;
     if response.status() == reqwest::StatusCode::NOT_FOUND {
-        bail!("{url} is not published yet; try again in a few minutes");
+        bail!(
+            "{}",
+            crate::error_text::release_not_published(crate::error_text::ui_language())
+        );
     }
     let mut response = response.error_for_status()?;
     let mut bytes = Vec::new();

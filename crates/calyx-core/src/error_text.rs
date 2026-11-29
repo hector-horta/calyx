@@ -75,6 +75,19 @@ pub(crate) fn login_timeout(lang: Language) -> String {
     }
 }
 
+/// The release is announced but its file for this OS is not uploaded yet.
+pub(crate) fn release_not_published(lang: Language) -> String {
+    match lang {
+        Language::Es => {
+            "los archivos de esta versión todavía no están publicados; reintenta en unos minutos"
+                .to_string()
+        }
+        Language::En => {
+            "this version's files are not published yet; try again in a few minutes".to_string()
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/unit/error_text.rs"]
 mod tests;

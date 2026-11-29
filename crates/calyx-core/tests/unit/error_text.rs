@@ -9,6 +9,7 @@ fn each_text_exists_in_both_languages() {
             no_browser(lang),
             login_window_closed(lang),
             login_timeout(lang),
+            release_not_published(lang),
         ] {
             assert!(!text.is_empty());
         }
@@ -16,6 +17,8 @@ fn each_text_exists_in_both_languages() {
     assert!(session_expired(Language::Es, 401).contains("venció"));
     assert!(session_expired(Language::En, 403).contains("expired (HTTP 403)"));
     assert!(login_required(Language::Es).contains("'u'"));
+    assert!(release_not_published(Language::Es).contains("reintenta en unos minutos"));
+    assert!(release_not_published(Language::En).contains("try again in a few minutes"));
 }
 
 #[test]
