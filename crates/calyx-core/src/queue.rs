@@ -107,6 +107,16 @@ impl PlaybackQueue {
         self.shuffle
     }
 
+    /// Sets the repeat mode (restoring a saved session).
+    pub fn set_repeat_mode(&mut self, mode: RepeatMode) {
+        self.repeat_mode = mode;
+    }
+
+    /// Turns shuffle on or off (restoring a saved session).
+    pub fn set_shuffle(&mut self, on: bool) {
+        self.shuffle = on;
+    }
+
     pub fn repeat_mode(&self) -> RepeatMode {
         self.repeat_mode
     }

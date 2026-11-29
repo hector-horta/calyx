@@ -10,6 +10,7 @@ mod hints;
 mod labels;
 mod list_actions;
 mod list_kind;
+mod listening_sync;
 mod logging;
 mod login;
 mod messages;
@@ -89,6 +90,7 @@ async fn main() -> Result<()> {
     // Built before raw mode, so a startup error prints on a normal terminal.
     let mut app =
         app::TuiApp::new(cli.storefront.as_deref()).context("Failed to initialize TuiApp")?;
+    app.restore_listening();
     // The binary replaced by the last update is no longer running.
     calyx_core::self_update::remove_old_binary();
     if cli.login.is_some() {
@@ -113,6 +115,8 @@ async fn main() -> Result<()> {
         Err(e) => Err(e),
     };
     restore_terminal();
+    // Whatever changed in the last second is not lost on a clean exit.
+    app.save_listening(true);
 
     if let Err(err) = res {
         tracing::error!(error = ?err, "calyx stopped on an error");
@@ -149,6 +153,7 @@ fn run_event_loop(
         app.check_auto_advance();
         app.handle_media_keys();
         app.sync_now_playing();
+        app.save_listening(false);
         terminal.draw(|f| ui::render(f, app))?;
 
         if !event::poll(Duration::from_millis(50))? {

@@ -34,6 +34,7 @@ impl Msg<'_> {
             | Msg::AlbumError(..)
             | Msg::AlbumEmpty(..)
             | Msg::ListEnqueued(..)
+            | Msg::QueueRestored(..)
             | Msg::AddingAlbumToLibrary(..)
             | Msg::AlbumAddedToLibrary(..)
             | Msg::AlbumAddError { .. }

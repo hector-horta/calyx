@@ -46,6 +46,8 @@ pub mod library;
 mod library_album;
 /// Writes to the user's library (add album).
 mod library_write;
+/// The listening session (queue, volume, modes) saved across restarts.
+pub mod listening;
 /// Interactive zero-friction Apple Music Sign-In.
 pub mod login;
 /// Login that waits for a live token in a browser's cookie store.

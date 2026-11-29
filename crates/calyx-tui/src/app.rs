@@ -84,6 +84,8 @@ pub struct TuiApp {
     pub(crate) zones: crate::zones::Zones,
     /// Number of the latest request for the track list (older results are dropped).
     pub(crate) list_seq: u64,
+    /// What was last saved of the listening session (`listening.json`).
+    pub(crate) listening_saver: crate::listening_sync::Saver,
     /// What is playing, published to the OS and `now_playing.json`.
     pub(crate) now_playing: crate::now_playing_sync::Publisher,
     /// Quality/source of the playing audio ("[AAC 256k | Cache]"), always visible.
@@ -158,6 +160,7 @@ impl TuiApp {
             update: Default::default(),
             zones: Default::default(),
             list_seq: 0,
+            listening_saver: Default::default(),
             now_playing: Default::default(),
             audio_hint: String::new(),
         })
