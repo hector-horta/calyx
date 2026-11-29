@@ -76,8 +76,9 @@ impl NativeAudioEngine {
             pcm,
             spectrum,
         } = track;
-        let duration =
-            Duration::from_secs(pcm.len() as u64 / (channels as u64 * sample_rate as u64).max(1));
+        // To the millisecond: the UI shows this length (a 30 s preview too).
+        let frames = pcm.len() as u64 / u64::from(channels).max(1);
+        let duration = Duration::from_millis(frames * 1000 / u64::from(sample_rate).max(1));
         let volume = self.lock().volume;
         // Build the sink without holding the lock.
         let new_sink = match &self.handle {

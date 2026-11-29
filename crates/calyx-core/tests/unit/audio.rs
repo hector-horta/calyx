@@ -53,10 +53,12 @@ fn headless_playback_finishes_when_the_time_runs_out() {
     engine.play_decoded(one_second_track()).unwrap();
     assert!(!engine.is_finished());
 
-    // Shorter than a second: its whole-second duration is zero.
+    // 100 samples at 8 kHz last 12 ms.
     let mut short = one_second_track();
     short.pcm.truncate(100);
     engine.play_decoded(short).unwrap();
+    assert_eq!(engine.progress().1, Duration::from_millis(12));
+    std::thread::sleep(Duration::from_millis(30));
     assert!(engine.is_finished());
     assert_eq!(engine.status(), PlaybackStatus::Stopped);
     assert!(!engine.is_finished(), "reported only once");
