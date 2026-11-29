@@ -40,6 +40,8 @@ pub mod fmp4;
 pub mod hls;
 /// Internationalization and localized text resources.
 pub mod i18n;
+/// The localized texts of lists, empty states, the player and login.
+mod i18n_texts;
 /// Personal Apple Music Library & Playlists synchronization.
 pub mod library;
 /// A library song's album from the library (when the catalog lost the song).
@@ -76,6 +78,8 @@ mod playlist_edit;
 pub mod progress;
 /// Playback queue management with repeat and shuffle support.
 pub mod queue;
+/// RSA-2048 modular exponentiation for the Widevine signatures.
+mod rsa_bignum;
 /// Catalog searches behind the curated sections.
 mod sections;
 /// Installs a newer release over the running binary.
@@ -94,6 +98,8 @@ pub mod update_check;
 mod webplay;
 /// Pure-Rust Widevine L3 cryptographic primitives.
 pub mod wv_crypto;
+/// Protobuf wire-format helpers for the Widevine license exchange.
+mod wv_proto;
 /// Built-in Android 9 L3 WVD device credentials.
 pub mod wvd_builtin;
 
