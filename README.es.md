@@ -124,6 +124,7 @@ Para escuchar tus canciones completas, tus playlists y tu biblioteca personal:
 | <kbd>Enter</kbd> | **Reproducir** la canción seleccionada |
 | <kbd>Espacio</kbd> | **Pausar / Reanudar** |
 | <kbd>&lt;</kbd> / <kbd>&gt;</kbd> *(o <kbd>,</kbd> / <kbd>.</kbd>)* | **Pista Anterior / Siguiente** |
+| <kbd>←</kbd> / <kbd>→</kbd> | **Retroceder / adelantar** 10 s (también desde las teclas multimedia y los controles del sistema) |
 | <kbd>+</kbd> / <kbd>-</kbd> | **Subir / Bajar volumen** (±5%) |
 | <kbd>s</kbd> | **Modo Aleatorio** (`🔀 ON` / `OFF`) |
 | <kbd>r</kbd> | **Modo Repetir** (`🔁 Todo` ➔ `🔂 Una canción` ➔ `Off`) |

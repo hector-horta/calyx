@@ -136,6 +136,30 @@ impl NativeAudioEngine {
         st.status = PlaybackStatus::Stopped;
     }
 
+    /// Jumps to `to` in the current track (never past its end) and returns
+    /// the position used; when stopped, or when the sink refuses, nothing
+    /// changes.
+    pub fn seek(&self, to: Duration) -> Duration {
+        let mut st = self.lock();
+        if st.status == PlaybackStatus::Stopped {
+            return st.elapsed();
+        }
+        let to = to.min(st.duration);
+        if let Some(sink) = st.sink.as_ref()
+            && let Err(e) = sink.try_seek(to)
+        {
+            info!("Seek to {to:?} failed: {}", e);
+            return st.elapsed();
+        }
+        st.accumulated = to;
+        st.started_at = if st.status == PlaybackStatus::Playing {
+            Some(Instant::now())
+        } else {
+            None
+        };
+        to
+    }
+
     pub fn set_volume(&self, volume: f32) {
         let mut st = self.lock();
         st.volume = volume.clamp(0.0, 1.0);

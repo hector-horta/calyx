@@ -68,3 +68,33 @@ fn volume_is_clamped() {
     engine.set_volume(3.0);
     assert_eq!(engine.lock().volume, 1.0);
 }
+
+#[test]
+fn seeking_moves_the_clock_and_stops_at_the_end() {
+    let engine = headless();
+    engine.play_decoded(one_second_track()).unwrap();
+    assert_eq!(
+        engine.seek(Duration::from_millis(600)),
+        Duration::from_millis(600)
+    );
+    assert!(engine.progress().0 >= Duration::from_millis(600));
+    // Past the end: clamped to the track's length.
+    assert_eq!(engine.seek(Duration::from_secs(9)), Duration::from_secs(1));
+}
+
+#[test]
+fn seeking_while_paused_keeps_the_new_position_frozen() {
+    let engine = headless();
+    engine.play_decoded(one_second_track()).unwrap();
+    engine.toggle_pause();
+    engine.seek(Duration::from_millis(300));
+    std::thread::sleep(Duration::from_millis(30));
+    assert_eq!(engine.progress().0, Duration::from_millis(300));
+    assert_eq!(engine.status(), PlaybackStatus::Paused);
+}
+
+#[test]
+fn seeking_when_stopped_does_nothing() {
+    let engine = headless();
+    assert_eq!(engine.seek(Duration::from_secs(5)), Duration::ZERO);
+}

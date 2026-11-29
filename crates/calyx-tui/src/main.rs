@@ -35,6 +35,7 @@ mod player_status;
 mod player_track;
 mod playlist_remove;
 mod search_input;
+mod seek;
 mod spinner;
 mod tasks;
 mod ui;
@@ -221,6 +222,8 @@ fn run_event_loop(
             KeyCode::Char('u') => app.begin_login(),
             KeyCode::Down | KeyCode::Char('j') => app.next_track(),
             KeyCode::Up | KeyCode::Char('k') => app.previous_track(),
+            KeyCode::Left => app.seek_by(seek::SEEK_STEP, true),
+            KeyCode::Right => app.seek_by(seek::SEEK_STEP, false),
             KeyCode::Enter => app.play_selected(),
             KeyCode::Char(' ') => app.toggle_pause(),
             KeyCode::Char('+') | KeyCode::Char('=') => app.adjust_volume(0.05),
