@@ -29,14 +29,38 @@ fn album_ref(body: &str) -> Option<(String, String)> {
     Some((id.to_string(), name.to_string()))
 }
 
-/// Album name and songs of the library album that holds `library_song_id`.
-pub(crate) async fn fetch_library_album_of(
+/// Whether a catalog error is Apple's own answer (the song or album is not
+/// there), not a network failure or an expired session.
+pub(crate) fn catalog_answered(err: &CalyxError) -> bool {
+    matches!(err, CalyxError::Drm(_) | CalyxError::Validation(_))
+}
+
+/// The error to show when the catalog could not give a song's album: when
+/// Apple answered and the song's album is in the library, the release left
+/// the catalog (`AlbumGone`); otherwise the catalog error itself.
+pub(crate) async fn explain_missing_album(
+    http: &Client,
+    dev_token: &str,
+    user_token: &str,
+    track: &Track,
+    err: CalyxError,
+) -> CalyxError {
+    let Some(lib_id) = track.library_id().filter(|_| catalog_answered(&err)) else {
+        return err;
+    };
+    match library_album_ref(http, dev_token, user_token, lib_id).await {
+        Ok(_) => CalyxError::AlbumGone,
+        Err(_) => err,
+    }
+}
+
+/// (album id, album name) of the library album that holds `library_song_id`.
+async fn library_album_ref(
     http: &Client,
     dev_token: &str,
     user_token: &str,
     library_song_id: &str,
-    storefront: &str,
-) -> CalyxResult<(String, Vec<Track>)> {
+) -> CalyxResult<(String, String)> {
     crate::library::require_session(dev_token, user_token)?;
     // Checked before it goes into the URL: only `i.` + alphanumerics pass.
     if crate::library_write::song_resource(library_song_id)? != "library-songs" {
@@ -55,11 +79,21 @@ pub(crate) async fn fetch_library_album_of(
         None,
     )
     .await?;
-    let (album_id, name) = first
+    first
         .first()
         .and_then(|body| album_ref(body))
-        .ok_or_else(|| CalyxError::Validation("Album not found".into()))?;
+        .ok_or_else(|| CalyxError::Validation("Album not found".into()))
+}
 
+/// Album name and songs of the library album that holds `library_song_id`.
+pub(crate) async fn fetch_library_album_of(
+    http: &Client,
+    dev_token: &str,
+    user_token: &str,
+    library_song_id: &str,
+    storefront: &str,
+) -> CalyxResult<(String, Vec<Track>)> {
+    let (album_id, name) = library_album_ref(http, dev_token, user_token, library_song_id).await?;
     let path = format!("/v1/me/library/albums/{album_id}/tracks?include=catalog&limit={PAGE_SIZE}");
     let bodies = get_paged(
         http,

@@ -34,6 +34,9 @@ pub enum CalyxError {
     /// Nobody logged in within the wait.
     #[error("{}", error_text::login_timeout(ui_language()))]
     LoginTimeout,
+    /// The song's release left the catalog; only the library keeps it.
+    #[error("{}", error_text::album_gone(ui_language()))]
+    AlbumGone,
 }
 
 pub type CalyxResult<T> = Result<T, CalyxError>;
