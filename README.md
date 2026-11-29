@@ -161,6 +161,8 @@ To unlock full-length playback, your personal library, and your playlists:
   Yes. Set the environment variable `CALYX_HOME=/path/to/folder` to keep all configurations, databases, and caches in a single custom location without touching system folders.
 - **How do I know there is a new version?**
   The top bar shows your version (`Calyx v0.1.15`). Every time it starts, Calyx asks GitHub for the latest release in the background; when there is a newer one it adds `→ v0.1.16 available`. Press `V` twice to install it: Calyx downloads the release, checks its SHA-256 and replaces its own executable; the new version runs after a restart. When it cannot (installed with cargo, scoop, winget, Homebrew or Nix, or no write access to its folder), it opens the download page instead. It never updates without you asking. Run with `--no-update-check` to never contact GitHub.
+- **Does Calyx remember my queue?**
+  Yes. The queue (with the song that was playing first), the volume and the shuffle and repeat modes are saved to `listening.json` in the data folder while you listen, and come back at the next start. Nothing plays until you ask: press <kbd>&gt;</kbd> to resume, or <kbd>Tab</kbd> to see the queue.
 - **Where can I see what went wrong?**
   Calyx writes a log to `calyx.log` in its data folder (`%LOCALAPPDATA%\calyx`, `~/.local/share/calyx`, `~/Library/Application Support/calyx`): each start, errors shown on screen with their reason, and failed updates. It is set aside as `calyx.log.1` when it passes 1 MB. Set `CALYX_LOG=calyx=debug` for more detail. Calyx never writes your tokens to it; avoid `trace` levels for network libraries, which may log request headers.
 - **How do other apps see what I am listening to?**

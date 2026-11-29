@@ -77,6 +77,8 @@ pub enum Msg<'a> {
     PlayingList,
     RecentOpened,
     AudioError(&'a str),
+    /// The queue saved by the last run is back (number of songs).
+    QueueRestored(usize),
     /// The self-update ('V' twice) failed, with the reason.
     UpdateFailed {
         tag: &'a str,
@@ -221,6 +223,12 @@ impl Msg<'_> {
             (Msg::LoginOk, En) => "Apple Music session verified.".to_string(),
             (Msg::LoginError(err), Es) => format!("Error de login en Apple: {err}"),
             (Msg::LoginError(err), En) => format!("Apple login failed: {err}"),
+            (Msg::QueueRestored(n), Es) => {
+                format!("Cola anterior restaurada: {n} canciones (Tab para verla, > para seguir)")
+            }
+            (Msg::QueueRestored(n), En) => {
+                format!("Previous queue restored: {n} songs (Tab to see it, > to resume)")
+            }
             (Msg::UpdateFailed { tag, err }, Es) => format!("No se pudo instalar la {tag}: {err}"),
             (Msg::UpdateFailed { tag, err }, En) => format!("Could not install {tag}: {err}"),
             (Msg::HelpOpened, Es) => "Ayuda de atajos (1-5 o Tab para volver).".to_string(),
