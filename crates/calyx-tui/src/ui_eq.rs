@@ -8,11 +8,11 @@ use calyx_core::Language;
 use calyx_core::eq_presets::{Gains, PRESETS};
 use ratatui::{
     Frame,
-    layout::{Constraint, Layout},
+    layout::{Alignment, Constraint, Layout, Rect},
     style::{Color, Modifier, Style},
     symbols::Marker,
     text::Line,
-    widgets::{Axis, Block, Borders, Chart, Clear, Dataset, GraphType, List, ListItem},
+    widgets::{Axis, Block, Borders, Chart, Clear, Dataset, GraphType, List, ListItem, Padding},
 };
 
 /// Widest preset name, in characters.
@@ -80,7 +80,40 @@ pub fn render_eq_picker(frame: &mut Frame<'_>, app: &TuiApp) {
     frame.render_stateful_widget(list, list_area, &mut state);
 
     let selected = picker.state.selected().and_then(|i| PRESETS.get(i));
-    let curve = points(&selected.map(|p| p.gains).unwrap_or_default());
+    render_curve(
+        frame,
+        graph_area,
+        &selected.map(|p| p.gains).unwrap_or_default(),
+    );
+}
+
+/// The plot of a chart in `area`: what is left above its x axis and labels.
+fn plot_height(area: Rect) -> u16 {
+    area.height.saturating_sub(2)
+}
+
+/// The area for the chart inside `area`, one row shorter when needed: with
+/// an odd plot height the "0 dB" label sits on the row of the 0 dB line.
+pub fn chart_area(area: Rect) -> Rect {
+    if plot_height(area) % 2 == 1 {
+        return area;
+    }
+    Rect {
+        y: area.y + 1,
+        height: area.height.saturating_sub(1),
+        ..area
+    }
+}
+
+/// The curve as a line graph, set apart from the list by a vertical rule.
+pub fn render_curve(frame: &mut Frame<'_>, area: Rect, gains: &Gains) {
+    let rule = Block::default()
+        .borders(Borders::LEFT)
+        .border_style(Style::new().fg(Color::DarkGray))
+        .padding(Padding::left(1));
+    let inner = rule.inner(area);
+    frame.render_widget(rule, area);
+    let curve = points(gains);
     let zero = [(0.0, 0.0), (9.0, 0.0)];
     let datasets = vec![
         Dataset::default()
@@ -106,9 +139,10 @@ pub fn render_eq_picker(frame: &mut Frame<'_>, app: &TuiApp) {
             Axis::default()
                 .bounds([-DB_RANGE, DB_RANGE])
                 .style(axis_style)
-                .labels(["-6 dB", "0", "+6 dB"]),
+                .labels(["-6 dB", "0 dB", "+6 dB"])
+                .labels_alignment(Alignment::Right),
         );
-    frame.render_widget(chart, graph_area);
+    frame.render_widget(chart, chart_area(inner));
 }
 
 #[cfg(test)]

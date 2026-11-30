@@ -18,3 +18,24 @@ fn every_preset_name_fits_its_column() {
         }
     }
 }
+
+#[test]
+fn the_0_db_label_sits_on_the_0_db_line_at_any_height() {
+    use ratatui::{Terminal, backend::TestBackend};
+    for height in 8u16..=30 {
+        let mut term = Terminal::new(TestBackend::new(48, height)).unwrap();
+        term.draw(|f| render_curve(f, f.area(), &[0.0; 10]))
+            .unwrap();
+        let buf = term.backend().buffer().clone();
+        let row =
+            |y: u16| -> String { (0..48).map(|x| buf[(x, y)].symbol().to_string()).collect() };
+        let label_row = (0..height)
+            .find(|y| row(*y).contains("0 dB") && !row(*y).contains("6 dB"))
+            .unwrap_or_else(|| panic!("no 0 dB label at height {height}"));
+        let right_edge = row(label_row).chars().last().unwrap();
+        assert_ne!(
+            right_edge, ' ',
+            "height {height}: the line is not on the label's row"
+        );
+    }
+}
