@@ -1,0 +1,40 @@
+//! The vibe mode's mood table: words that name a mood (normalized: lowercase,
+//! no accents) in Spanish or English, and the catalog terms that find
+//! Apple's editorial playlists for it. Data only.
+
+/// (words that name the mood, terms to search).
+#[rustfmt::skip]
+pub(crate) const MOODS: &[(&[&str], &[&str])] = &[
+    (&["chill", "relax", "relajado", "relajar", "tranquilo", "tranquila", "calma", "calm", "suave", "mellow"],
+        &["chill", "relax"]),
+    (&["focus", "foco", "concentrar", "concentracion", "estudiar", "study", "trabajar", "work", "coding", "programar", "codigo", "code"],
+        &["focus", "study"]),
+    (&["gym", "workout", "entreno", "entrenar", "ejercicio", "correr", "running", "run", "fitness", "cardio"],
+        &["workout", "running"]),
+    (&["fiesta", "party", "bailar", "dance", "perreo", "previa", "club", "discoteca"],
+        &["fiesta", "party"]),
+    (&["triste", "sad", "llorar", "cry", "desamor", "heartbreak", "melancolia", "melancholy", "nostalgia"],
+        &["sad", "heartbreak"]),
+    (&["lluvia", "lluvioso", "rain", "rainy", "tormenta", "storm"],
+        &["rain", "lluvia"]),
+    (&["noche", "night", "late", "madrugada", "nocturno", "midnight"],
+        &["late night", "midnight"]),
+    (&["manana", "morning", "despertar", "wake", "desayuno", "breakfast"],
+        &["morning"]),
+    (&["dormir", "sleep", "sueno", "descansar", "insomnio"],
+        &["sleep"]),
+    (&["romantico", "romantica", "romantic", "amor", "love", "cita", "date"],
+        &["love songs", "romance"]),
+    (&["feliz", "happy", "alegre", "buen humor", "good vibes", "contento"],
+        &["feel good", "happy"]),
+    (&["viaje", "road trip", "ruta", "manejar", "driving", "drive", "carretera"],
+        &["road trip", "driving"]),
+    (&["verano", "summer", "playa", "beach"],
+        &["summer", "beach"]),
+    (&["cocinar", "cocina", "cooking", "cena", "dinner"],
+        &["dinner", "cooking"]),
+    (&["energia", "energy", "motivacion", "motivation", "hype", "power"],
+        &["motivation", "energy"]),
+    (&["leer", "lectura", "reading", "cafe", "coffee"],
+        &["coffee", "reading"]),
+];

@@ -195,7 +195,7 @@ impl PlaybackQueue {
 /// A random index below `len` (0 for an empty list). Seeded by the standard
 /// library's per-hasher random keys: the clock is not random enough (on
 /// Windows its nanoseconds are always a multiple of 100).
-fn random_index(len: usize) -> usize {
+pub(crate) fn random_index(len: usize) -> usize {
     use std::hash::{BuildHasher, Hasher};
     let random = std::collections::hash_map::RandomState::new()
         .build_hasher()

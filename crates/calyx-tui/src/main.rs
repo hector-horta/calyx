@@ -51,8 +51,10 @@ mod ui_lists;
 mod ui_lyrics;
 mod ui_picker;
 mod ui_player;
+mod ui_vibe;
 mod update_install;
 mod version_badge;
+mod vibe;
 mod zones;
 
 use anyhow::{Context, Result};
@@ -196,6 +198,10 @@ fn run_event_loop(
             app.eq_picker_key(key_event.code);
             continue;
         }
+        if app.vibe_prompt.is_some() {
+            app.vibe_key(key_event.code);
+            continue;
+        }
 
         match key_event.code {
             KeyCode::Char('q') => app.should_quit = true,
@@ -226,6 +232,7 @@ fn run_event_loop(
             ),
             KeyCode::Char('3') => app.open_stations(),
             KeyCode::Char('R') => app.start_song_radio(),
+            KeyCode::Char('v') => app.open_vibe_prompt(),
             KeyCode::Char('4') => app.sync_library(),
             KeyCode::Char('5') => app.sync_playlists(),
             KeyCode::Char('p') | KeyCode::Char('P') => app.play_all(),

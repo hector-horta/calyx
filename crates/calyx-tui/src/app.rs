@@ -55,6 +55,8 @@ pub struct TuiApp {
     pub(crate) station_state: ListState,
     /// The station playing, while it keeps the queue topped up.
     pub(crate) radio: Option<crate::radio::Radio>,
+    /// The mood being typed in the 'v' prompt, while it is open.
+    pub(crate) vibe_prompt: Option<String>,
     pub active_view: ActiveView,
     pub current_track: Option<Track>,
     pub current_artwork: Option<TerminalCoverArt>,
@@ -149,6 +151,7 @@ impl TuiApp {
             stations: Vec::new(),
             station_state: ListState::default(),
             radio: None,
+            vibe_prompt: None,
             list_state,
             queue: PlaybackQueue::new(),
             queue_state,
