@@ -238,7 +238,7 @@ impl CbcsDecryptor {
         }
         let mut cipher = Aes128CbcDec::new(&self.content_key.into(), &self.iv.into());
         let pattern_len = (crypt_byte_block + skip_byte_block).max(1);
-        for (block_idx, block) in sample.chunks_exact_mut(16).enumerate() {
+        for (block_idx, block) in sample.as_chunks_mut::<16>().0.iter_mut().enumerate() {
             if skip_byte_block == 0 || (block_idx % pattern_len) < crypt_byte_block {
                 cipher.decrypt_block_mut(GenericArray::from_mut_slice(block));
             }
