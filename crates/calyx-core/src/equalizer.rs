@@ -204,9 +204,7 @@ where
     /// Clears the filters' memory: the jump would otherwise ring.
     fn try_seek(&mut self, pos: Duration) -> Result<(), SeekError> {
         self.inner.try_seek(pos)?;
-        for m in &mut self.memory {
-            *m = [[0.0; 2]; 10];
-        }
+        self.memory.fill([[0.0; 2]; 10]);
         self.channel = 0;
         Ok(())
     }
