@@ -19,7 +19,18 @@ pub trait StreamingBackend: Send + Sync + 'static {
         query: &str,
         limit: usize,
     ) -> impl std::future::Future<Output = CalyxResult<Vec<Track>>> + Send;
-    /// Curated section (home, new releases, radio).
+    /// The user's stations: their personal one, then the recently played.
+    fn fetch_stations(
+        &self,
+    ) -> impl std::future::Future<Output = CalyxResult<Vec<crate::radio::Station>>> + Send;
+    /// The next songs of `station`; when it does not answer and `seed` is
+    /// given, top songs of artists similar to the seed's.
+    fn station_tracks(
+        &self,
+        station: &str,
+        seed: Option<&Track>,
+    ) -> impl std::future::Future<Output = CalyxResult<Vec<Track>>> + Send;
+    /// Curated section (home, new releases).
     fn fetch_section(
         &self,
         section: SectionType,

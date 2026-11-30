@@ -67,6 +67,8 @@ pub enum Msg<'a> {
     },
     /// Messages of the 'm' playlist picker (messages_picker.rs).
     Picker(PickerMsg<'a>),
+    /// Messages of the radio (messages_radio.rs).
+    Radio(crate::messages_radio::RadioMsg<'a>),
     LoginOk,
     LoginError(&'a str),
     HelpOpened,
@@ -217,6 +219,7 @@ impl Msg<'_> {
                 format!("Could not add '{album}' to your library: {err}")
             }
             (Msg::Picker(msg), _) => msg.text(lang),
+            (Msg::Radio(msg), _) => msg.text(lang),
             (Msg::ListEnqueued(n), Es) => format!("{n} canciones encoladas al final."),
             (Msg::ListEnqueued(n), En) => format!("{n} songs added to the end of the queue."),
             (Msg::LoginOk, Es) => "Sesión de Apple Music verificada.".to_string(),

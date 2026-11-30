@@ -96,6 +96,7 @@ fn render_central_with_lyrics(
             ("Enter", l.btn_open(), LABEL_STYLE),
             ("p", l.btn_play_list(), LABEL_STYLE),
         ]),
+        ActiveView::Radio => hint_bar(&[("Enter", l.btn_play(), LABEL_STYLE)]),
         ActiveView::Queue => hint_bar(&[
             ("d", l.btn_remove_track(), LABEL_STYLE),
             ("y", phonetic, yellow),
@@ -138,6 +139,7 @@ fn render_central_with_lyrics(
     match app.active_view {
         ActiveView::Queue => render_queue(frame, list_area, app),
         ActiveView::Playlists => render_playlists(frame, list_area, app),
+        ActiveView::Radio => crate::ui_lists::render_stations(frame, list_area, app),
         _ => render_tracks(frame, list_area, app),
     }
     crate::ui_lyrics::render_lyrics(frame, lyrics_area, app);

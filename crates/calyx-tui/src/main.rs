@@ -17,6 +17,7 @@ mod logging;
 mod login;
 mod messages;
 mod messages_picker;
+mod messages_radio;
 mod navigation;
 mod notice;
 mod notice_tone;
@@ -37,6 +38,7 @@ mod player_state;
 mod player_status;
 mod player_track;
 mod playlist_remove;
+mod radio;
 mod search_input;
 mod seek;
 mod spinner;
@@ -222,11 +224,8 @@ fn run_event_loop(
                 SectionType::NewReleases,
                 messages::ListKind::NewReleases,
             ),
-            KeyCode::Char('3') => app.open_section(
-                app::ActiveView::Radio,
-                SectionType::Radio,
-                messages::ListKind::Radio,
-            ),
+            KeyCode::Char('3') => app.open_stations(),
+            KeyCode::Char('R') => app.start_song_radio(),
             KeyCode::Char('4') => app.sync_library(),
             KeyCode::Char('5') => app.sync_playlists(),
             KeyCode::Char('p') | KeyCode::Char('P') => app.play_all(),

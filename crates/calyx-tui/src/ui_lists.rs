@@ -77,6 +77,24 @@ pub fn render_playlists(frame: &mut Frame<'_>, area: Rect, app: &TuiApp) {
     frame.render_stateful_widget(highlighted(items, Color::Cyan), area, &mut state);
 }
 
+/// Tab 3: the user's stations (their personal one first).
+pub fn render_stations(frame: &mut Frame<'_>, area: Rect, app: &TuiApp) {
+    let items = if app.stations.is_empty() {
+        let hint = crate::messages_radio::RadioMsg::NoStations.text(app.language);
+        vec![ListItem::new(Span::styled(
+            format!("{MARK}{hint}"),
+            EMPTY_STYLE,
+        ))]
+    } else {
+        app.stations
+            .iter()
+            .map(|s| ListItem::new(Line::from(format!("📻 {}", truncate(&s.name, 60)))))
+            .collect()
+    };
+    let mut state = app.station_state.clone();
+    frame.render_stateful_widget(highlighted(items, Color::Cyan), area, &mut state);
+}
+
 pub fn render_queue(frame: &mut Frame<'_>, area: Rect, app: &TuiApp) {
     let l = app.language;
     let upcoming = app.queue.upcoming();

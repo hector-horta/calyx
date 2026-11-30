@@ -26,7 +26,7 @@ impl crate::bg_events::BgEvent {
         use crate::bg_events::BgEvent as E;
         match self {
             E::TracksReady { .. } | E::PlaylistOpened(..) | E::PlaylistReady(..) => Some(Job::List),
-            E::AlbumOpened(..) => Some(Job::List),
+            E::AlbumOpened(..) | E::StationsReady(..) => Some(Job::List),
             E::PlaylistsReady(..) => Some(Job::Playlists),
             E::AlbumAddedToLibrary(..)
             | E::AddedToPlaylist { .. }

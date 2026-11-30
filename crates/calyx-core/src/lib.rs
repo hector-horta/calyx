@@ -86,6 +86,8 @@ mod playlist_edit;
 pub mod progress;
 /// Playback queue management with repeat and shuffle support.
 pub mod queue;
+/// Apple Music radio: song stations, the user's stations, their next songs.
+pub mod radio;
 /// RSA-2048 modular exponentiation for the Widevine signatures.
 mod rsa_bignum;
 /// Catalog searches behind the curated sections.

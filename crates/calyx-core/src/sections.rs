@@ -1,4 +1,4 @@
-//! Catalog searches behind the curated sections (Home, New releases, Radio).
+//! Catalog searches behind the curated sections (Home, New releases).
 
 use crate::backend::SectionType;
 
@@ -17,7 +17,6 @@ impl SectionType {
         match self {
             SectionType::Home => "top hits".to_string(),
             SectionType::NewReleases => new_releases_query(),
-            SectionType::Radio => "electronic chill radio mix".to_string(),
         }
     }
 }

@@ -15,6 +15,7 @@ impl TuiApp {
     pub fn next_track(&mut self) {
         match self.active_view {
             ActiveView::Help => {}
+            ActiveView::Radio => self.step_station(true),
             ActiveView::Playlists => {
                 if !self.playlists.is_empty() {
                     let next =
@@ -40,6 +41,7 @@ impl TuiApp {
     pub fn previous_track(&mut self) {
         match self.active_view {
             ActiveView::Help => {}
+            ActiveView::Radio => self.step_station(false),
             ActiveView::Playlists => {
                 if !self.playlists.is_empty() {
                     let cur = self.playlist_state.selected().unwrap_or(0);
@@ -71,6 +73,13 @@ impl TuiApp {
                 }
             }
         }
+    }
+
+    /// Moves the selection in the stations tab, wrapping around.
+    fn step_station(&mut self, down: bool) {
+        let current = self.station_state.selected().unwrap_or(0);
+        let next = crate::picker::step(current, self.stations.len(), down);
+        self.station_state.select(Some(next));
     }
 
     pub fn toggle_view(&mut self) {

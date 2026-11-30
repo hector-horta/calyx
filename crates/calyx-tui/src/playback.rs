@@ -49,6 +49,8 @@ impl TuiApp {
     pub fn play_selected(&mut self) {
         if self.active_view == ActiveView::Playlists {
             self.load_selected_playlist(false);
+        } else if self.active_view == ActiveView::Radio {
+            self.start_selected_station();
         } else if let Some(track) = self.selected_track() {
             self.play_track(track);
         }
@@ -82,6 +84,7 @@ impl TuiApp {
             TrackEnd::Finished => self.play_next(),
             TrackEnd::Continuing => self.follow_queue(),
         }
+        self.refill_radio();
     }
 
     /// 'p': play the selected playlist, or the visible list from the selection on.
@@ -93,6 +96,7 @@ impl TuiApp {
         if self.tracks.is_empty() {
             return;
         }
+        self.radio = None;
         self.queue.clear();
         let start = self.selected_index.min(self.tracks.len() - 1);
         // From the selected track to the end, then wrap around to the start.
