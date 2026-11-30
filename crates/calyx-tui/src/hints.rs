@@ -37,22 +37,6 @@ pub fn hint_bar(items: &[(&'static str, &'static str, Style)]) -> Line<'static> 
     Line::from(spans)
 }
 
-/// Like `hint_bar`, but drops hints from the end until it fits in `max_width`
-/// columns (put the important keys first). The first hint is always kept.
-pub fn hint_bar_fit(
-    items: &[(&'static str, &'static str, Style)],
-    max_width: usize,
-) -> Line<'static> {
-    let mut count = items.len();
-    loop {
-        let line = hint_bar(items.get(..count).unwrap_or(items));
-        if count <= 1 || line.width() <= max_width {
-            return line;
-        }
-        count -= 1;
-    }
-}
-
 /// A navigation tab: same `[key] label` format; the active tab is shown inverted.
 pub fn tab(key: &'static str, label: &'static str, active: bool) -> [Span<'static>; 3] {
     if active {

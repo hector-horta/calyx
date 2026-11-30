@@ -8,6 +8,7 @@ mod cli;
 mod dancer_figure;
 mod eq_picker;
 mod gapless;
+mod hint_fit;
 mod hints;
 mod labels;
 mod list_actions;

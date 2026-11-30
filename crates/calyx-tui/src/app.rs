@@ -216,14 +216,10 @@ impl TuiApp {
         self.phonetic_mode = self.phonetic_mode.next();
         let text = match (self.language, self.phonetic_mode) {
             (calyx_core::Language::Es, PhoneticMode::Dual) => {
-                "Modo Fonética: Dual (Original + Romaji/Pinyin)"
+                "Letras: Dual (Original + Romaji/Pinyin)"
             }
-            (calyx_core::Language::Es, PhoneticMode::Phonetic) => {
-                "Modo Fonética: Solo Fonético (Romaji/Pinyin)"
-            }
-            (calyx_core::Language::Es, PhoneticMode::Original) => {
-                "Modo Fonética: Desactivado (Solo Original)"
-            }
+            (calyx_core::Language::Es, PhoneticMode::Phonetic) => "Letras: Solo Romaji/Pinyin",
+            (calyx_core::Language::Es, PhoneticMode::Original) => "Letras: Solo Original",
             (calyx_core::Language::En, PhoneticMode::Dual) => {
                 "Phonetic Mode: Dual (Original + Romaji/Pinyin)"
             }
