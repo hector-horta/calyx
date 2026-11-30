@@ -111,6 +111,7 @@ fn render_central_with_lyrics(
             let mut items = vec![
                 ("a", l.btn_enqueue(), LABEL_STYLE),
                 ("n", l.btn_next_in_queue(), LABEL_STYLE),
+                ("R", crate::labels::song_radio(l), LABEL_STYLE),
                 ("p", l.btn_play_list(), LABEL_STYLE),
                 ("o", album_key_label(app), LABEL_STYLE),
                 ("m", crate::labels::to_playlist(l), LABEL_STYLE),
@@ -120,7 +121,7 @@ fn render_central_with_lyrics(
             ];
             if app.can_remove_from_open_playlist() {
                 items.insert(
-                    5,
+                    6,
                     ("d", crate::labels::remove_from_playlist(l), LABEL_STYLE),
                 );
             }

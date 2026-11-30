@@ -65,6 +65,14 @@ pub fn to_playlist(lang: Language) -> &'static str {
     }
 }
 
+/// Label of the 'R' key (a radio from the selected song).
+pub fn song_radio(lang: Language) -> &'static str {
+    match lang {
+        Language::Es => "Crear radio",
+        Language::En => "Start radio",
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/unit/labels.rs"]
 mod tests;
