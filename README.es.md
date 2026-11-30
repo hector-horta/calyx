@@ -128,7 +128,7 @@ Para escuchar tus canciones completas, tus playlists y tu biblioteca personal:
 | <kbd>+</kbd> / <kbd>-</kbd> | **Subir / Bajar volumen** (±5%) |
 | <kbd>s</kbd> | **Modo Aleatorio** (`🔀 ON` / `OFF`) |
 | <kbd>r</kbd> | **Modo Repetir** (`🔁 Todo` ➔ `🔂 Una canción` ➔ `Off`) |
-| <kbd>p</kbd> | **Reproducir Todo**: Reproduce la lista o playlist completa |
+| <kbd>p</kbd> | **Tocar lista**: Reproduce la lista o playlist completa |
 
 ### 📋 Gestión de Canciones y Listas
 | **Tecla** | **Acción** |

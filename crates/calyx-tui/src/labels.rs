@@ -89,7 +89,7 @@ pub fn play_next_short(lang: Language) -> &'static str {
     }
 }
 
-/// Short label of the 'p' key ("Reproducir lista"): ▶ stands for the verb.
+/// Short label of the 'p' key ("Tocar lista"): ▶ stands for the verb.
 pub fn play_list_short(lang: Language) -> &'static str {
     match lang {
         Language::Es => "▶ Lista",

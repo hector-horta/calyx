@@ -160,7 +160,7 @@ impl Language {
     }
     pub fn btn_play_list(&self) -> &'static str {
         match self {
-            Self::Es => "Reproducir lista",
+            Self::Es => "Tocar lista",
             Self::En => "Play playlist",
         }
     }
