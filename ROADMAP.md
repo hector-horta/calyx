@@ -49,12 +49,12 @@ The two changes to how calyx plays audio, gapless first because the equalizer is
 - ~~[#112](https://github.com/hector-horta/calyx/issues/112) Gapless: start the next song without a pause~~
 - ~~[#113](https://github.com/hector-horta/calyx/issues/113) 10-band equalizer with presets (<kbd>e</kbd>)~~
 
-## 0.7 — Discover
+## ~~0.7 — Discover~~
 
 Music calyx picks for you. The radio comes first: the vibe mode reuses its queue refill. [Milestone](https://github.com/hector-horta/calyx/milestone/7)
 
 - ~~[#114](https://github.com/hector-horta/calyx/issues/114) Radio from a song (<kbd>R</kbd>)~~
-- [#115](https://github.com/hector-horta/calyx/issues/115) Vibe mode: a queue from a mood, without a language model (<kbd>v</kbd>)
+- ~~[#115](https://github.com/hector-horta/calyx/issues/115) Vibe mode: a queue from a mood, without a language model (<kbd>v</kbd>)~~
 
 ## 1.0 — Freeze and ship
 

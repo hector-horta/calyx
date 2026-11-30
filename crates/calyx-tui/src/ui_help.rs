@@ -43,7 +43,9 @@ pub fn render_help(frame: &mut Frame<'_>, area: Rect, app: &TuiApp, nav_line: Li
                     .add_modifier(Modifier::BOLD),
             )),
             Line::from("  [Enter] Reproducir     [Espacio] Pausa   [< / >] Anterior/Siguiente"),
-            Line::from("  [s] Aleatorio          [r] Repetir       [- / +] Volumen   [R] Radio"),
+            Line::from(
+                "  [s] Aleatorio          [r] Repetir       [- / +] Volumen   [R] Radio   [v] Vibe",
+            ),
             Line::from("  [← / →] Retrocede / adelanta 10 s   [e] Ecualizador"),
             Line::from(""),
             Line::from(Span::styled(
@@ -91,7 +93,9 @@ pub fn render_help(frame: &mut Frame<'_>, area: Rect, app: &TuiApp, nav_line: Li
                     .add_modifier(Modifier::BOLD),
             )),
             Line::from("  [Enter] Play           [Space] Pause     [< / >] Prev/Next"),
-            Line::from("  [s] Shuffle            [r] Repeat        [- / +] Volume    [R] Radio"),
+            Line::from(
+                "  [s] Shuffle            [r] Repeat        [- / +] Volume    [R] Radio   [v] Vibe",
+            ),
             Line::from("  [← / →] Back / forward 10 s   [e] Equalizer"),
             Line::from(""),
             Line::from(Span::styled(

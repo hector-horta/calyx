@@ -1,4 +1,5 @@
-//! Status-line messages of the radio: 'R' on a song and the stations tab (3).
+//! Status-line messages of the radio: 'R' on a song, the stations tab (3)
+//! and the vibe mode ('v').
 
 use crate::notice::Tone;
 use calyx_core::Language;
@@ -14,6 +15,12 @@ pub enum RadioMsg<'a> {
     LoadingStations,
     NoStations,
     StationsError(&'a str),
+    /// The search bar waits for a mood ('v').
+    PickVibe,
+    VibeStarting(&'a str),
+    VibePlaying(&'a str),
+    /// No editorial playlist matched the mood.
+    VibeNothing(&'a str),
 }
 
 impl<'a> From<RadioMsg<'a>> for crate::messages::Msg<'a> {
@@ -52,15 +59,40 @@ impl RadioMsg<'_> {
             }
             (RadioMsg::StationsError(err), Es) => format!("No se cargaron las estaciones: {err}"),
             (RadioMsg::StationsError(err), En) => format!("Could not load the stations: {err}"),
+            (RadioMsg::PickVibe, Es) => {
+                "¿Qué onda? Escribe un ánimo o un momento (Enter arma la cola).".to_string()
+            }
+            (RadioMsg::PickVibe, En) => {
+                "What's the vibe? Type a mood or a moment (Enter builds the queue).".to_string()
+            }
+            (RadioMsg::VibeStarting(mood), Es) => {
+                format!("Vibe '{mood}': buscando playlists de Apple Music...")
+            }
+            (RadioMsg::VibeStarting(mood), En) => {
+                format!("Vibe '{mood}': looking for Apple Music playlists...")
+            }
+            (RadioMsg::VibePlaying(mood), Es) => {
+                format!("🌀 Vibe '{mood}': la cola se rellena sola.")
+            }
+            (RadioMsg::VibePlaying(mood), En) => {
+                format!("🌀 Vibe '{mood}': the queue refills itself.")
+            }
+            (RadioMsg::VibeNothing(mood), Es) => {
+                format!("No encontré playlists para '{mood}': prueba con otras palabras.")
+            }
+            (RadioMsg::VibeNothing(mood), En) => {
+                format!("No playlists found for '{mood}': try other words.")
+            }
         }
     }
 
     pub fn tone(&self) -> Option<Tone> {
         match self {
-            RadioMsg::Playing(..) => Some(Tone::Result),
-            RadioMsg::NoStation(..) | RadioMsg::Error(..) | RadioMsg::StationsError(..) => {
-                Some(Tone::Error)
-            }
+            RadioMsg::Playing(..) | RadioMsg::VibePlaying(..) => Some(Tone::Result),
+            RadioMsg::NoStation(..)
+            | RadioMsg::Error(..)
+            | RadioMsg::StationsError(..)
+            | RadioMsg::VibeNothing(..) => Some(Tone::Error),
             _ => None,
         }
     }

@@ -130,6 +130,7 @@ To unlock full-length playback, your personal library, and your playlists:
 | <kbd>r</kbd> | **Toggle Repeat** (`🔁 All` ➔ `🔂 One` ➔ `Off`) |
 | <kbd>p</kbd> | **Play All**: Start playback of the entire current list or playlist |
 | <kbd>R</kbd> | **Radio**: Play the selected song's station; the queue keeps refilling itself |
+| <kbd>v</kbd> | **Vibe**: Type a mood ("rainy night", "gym") for a queue mixed from Apple Music's editorial playlists |
 | <kbd>e</kbd> | **Equalizer**: Pick a preset, heard live as you move through the list |
 
 ### 📋 Queue & Playlist Management

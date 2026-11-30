@@ -16,28 +16,7 @@ use crate::lyrics::LyricLine;
 use crate::models::Track;
 use crate::stream_resolver;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SectionType {
-    Home,
-    NewReleases,
-}
-
-/// Where a playable buffer came from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AudioSource {
-    Cache,
-    FullStream,
-    Preview,
-}
-
-/// Encoded audio ready to decode; `note` explains why a lower tier was used.
-#[derive(Debug, Clone)]
-pub struct ResolvedAudio {
-    pub bytes: Vec<u8>,
-    pub source: AudioSource,
-    pub note: Option<String>,
-}
-
+pub use crate::backend_types::{AudioSource, ResolvedAudio, SectionType};
 pub use crate::facade::StreamingBackend;
 
 /// Apple Music implementation of the facade. Session and client live behind
@@ -132,6 +111,10 @@ impl StreamingBackend for AppleMusicBackend {
             (_, Some(seed)) => crate::radio::similar_artist_songs(&client, &seed.id).await,
             (res, None) => res,
         }
+    }
+
+    async fn vibe_tracks(&self, mood: &str, page: usize) -> CalyxResult<Vec<Track>> {
+        crate::vibe::vibe_tracks(&self.client(), mood, page).await
     }
 
     async fn fetch_section(&self, section: SectionType) -> CalyxResult<Vec<Track>> {

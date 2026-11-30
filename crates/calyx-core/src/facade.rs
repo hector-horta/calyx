@@ -30,6 +30,13 @@ pub trait StreamingBackend: Send + Sync + 'static {
         station: &str,
         seed: Option<&Track>,
     ) -> impl std::future::Future<Output = CalyxResult<Vec<Track>>> + Send;
+    /// Page `page` of a mix of Apple's editorial playlists for `mood`
+    /// (empty once they run out).
+    fn vibe_tracks(
+        &self,
+        mood: &str,
+        page: usize,
+    ) -> impl std::future::Future<Output = CalyxResult<Vec<Track>>> + Send;
     /// Curated section (home, new releases).
     fn fetch_section(
         &self,

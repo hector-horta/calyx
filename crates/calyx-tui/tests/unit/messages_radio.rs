@@ -10,6 +10,10 @@ fn every_message_reads_in_both_languages() {
         RadioMsg::LoadingStations,
         RadioMsg::NoStations,
         RadioMsg::StationsError("HTTP 401"),
+        RadioMsg::PickVibe,
+        RadioMsg::VibeStarting("gym"),
+        RadioMsg::VibePlaying("gym"),
+        RadioMsg::VibeNothing("gym"),
     ];
     for msg in &all {
         let (es, en) = (msg.text(Language::Es), msg.text(Language::En));

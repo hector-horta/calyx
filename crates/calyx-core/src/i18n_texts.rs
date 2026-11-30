@@ -55,8 +55,19 @@ impl Language {
     }
     pub fn search_placeholder(&self) -> &'static str {
         match self {
-            Self::Es => " 🔍 Presiona '/' para buscar canciones, artistas o álbumes...",
-            Self::En => " 🔍 Press '/' to search songs, artists or albums...",
+            Self::Es => {
+                " 🔍 '/' busca canciones, artistas o álbumes · 'v' arma una cola según tu ánimo"
+            }
+            Self::En => {
+                " 🔍 '/' searches songs, artists or albums · 'v' builds a queue from your mood"
+            }
+        }
+    }
+    /// Shown in the search bar while it waits for a mood ('v').
+    pub fn vibe_example(&self) -> &'static str {
+        match self {
+            Self::Es => "ej. noche de lluvia, gym, viaje en ruta (Enter arma la cola, Esc sale)",
+            Self::En => "e.g. rainy night, gym, road trip (Enter builds the queue, Esc leaves)",
         }
     }
     pub fn status_playing(&self) -> &'static str {

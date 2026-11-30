@@ -53,6 +53,7 @@ mod ui_picker;
 mod ui_player;
 mod update_install;
 mod version_badge;
+mod vibe;
 mod zones;
 
 use anyhow::{Context, Result};
@@ -178,11 +179,18 @@ fn run_event_loop(
 
         if app.is_editing {
             match search_input::edit(&mut app.search_input, key_event) {
+                search_input::SearchEdit::Submit if app.vibe_editing => {
+                    app.is_editing = false;
+                    app.submit_vibe();
+                }
                 search_input::SearchEdit::Submit => {
                     app.is_editing = false;
                     app.start_search();
                 }
-                search_input::SearchEdit::Leave => app.is_editing = false,
+                search_input::SearchEdit::Leave => {
+                    app.is_editing = false;
+                    app.vibe_editing = false;
+                }
                 search_input::SearchEdit::Typing => {}
             }
             continue;
@@ -226,6 +234,7 @@ fn run_event_loop(
             ),
             KeyCode::Char('3') => app.open_stations(),
             KeyCode::Char('R') => app.start_song_radio(),
+            KeyCode::Char('v') => app.open_vibe_prompt(),
             KeyCode::Char('4') => app.sync_library(),
             KeyCode::Char('5') => app.sync_playlists(),
             KeyCode::Char('p') | KeyCode::Char('P') => app.play_all(),

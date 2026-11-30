@@ -16,6 +16,8 @@ mod audio_staged;
 pub mod auth;
 /// Pluggable Service Facade contract and native backend providers.
 pub mod backend;
+/// The plain types the facade hands to the UI (sections, resolved audio).
+mod backend_types;
 /// Bounds-checked big- and little-endian reads from untrusted bytes.
 mod be_bytes;
 /// The login browser picked with `calyx -u <browser>`.
@@ -104,6 +106,10 @@ mod stream_resolver;
 pub mod transliteration;
 /// Whether a newer calyx release exists on GitHub (checked on every start).
 pub mod update_check;
+/// Vibe mode: a queue from a mood, mixed from Apple's editorial playlists.
+pub mod vibe;
+/// The vibe mode's mood table (words to catalog terms).
+mod vibe_moods;
 /// Full-track playback (webPlayback, Widevine license, HLS download).
 mod webplay;
 /// Pure-Rust Widevine L3 cryptographic primitives.
