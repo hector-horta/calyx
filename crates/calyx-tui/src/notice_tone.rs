@@ -39,7 +39,8 @@ impl Msg<'_> {
             | Msg::AlbumAddedToLibrary(..)
             | Msg::AlbumAddError { .. }
             | Msg::RecentOpened
-            | Msg::Picker(..) => Zone::List,
+            | Msg::Picker(..)
+            | Msg::Radio(..) => Zone::List,
             _ => Zone::Player,
         }
     }
@@ -66,6 +67,7 @@ impl Msg<'_> {
             | Msg::AudioError(..)
             | Msg::UpdateFailed { .. } => Some(Tone::Error),
             Msg::Picker(p) => p.tone(),
+            Msg::Radio(r) => r.tone(),
             _ => None,
         }
     }

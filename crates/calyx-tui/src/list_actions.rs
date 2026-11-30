@@ -58,6 +58,7 @@ impl TuiApp {
 
     pub fn clear_current_list(&mut self) {
         if self.active_view == ActiveView::Queue {
+            self.radio = None;
             self.queue.clear();
             self.queue_state.select(None);
             self.say(Msg::QueueCleared);

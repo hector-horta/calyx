@@ -20,7 +20,6 @@ use crate::stream_resolver;
 pub enum SectionType {
     Home,
     NewReleases,
-    Radio,
 }
 
 /// Where a playable buffer came from.
@@ -117,6 +116,22 @@ impl StreamingBackend for AppleMusicBackend {
 
     async fn search(&self, query: &str, limit: usize) -> CalyxResult<Vec<Track>> {
         self.client().search_catalog(query, limit).await
+    }
+
+    async fn fetch_stations(&self) -> CalyxResult<Vec<crate::radio::Station>> {
+        crate::radio::fetch_stations(&self.client(), &self.user_ctx().1).await
+    }
+
+    async fn station_tracks(&self, station: &str, seed: Option<&Track>) -> CalyxResult<Vec<Track>> {
+        let (client, user) = (self.client(), self.user_ctx().1);
+        match (
+            crate::radio::next_tracks(&client, &user, station).await,
+            seed,
+        ) {
+            (Ok(tracks), _) if !tracks.is_empty() => Ok(tracks),
+            (_, Some(seed)) => crate::radio::similar_artist_songs(&client, &seed.id).await,
+            (res, None) => res,
+        }
     }
 
     async fn fetch_section(&self, section: SectionType) -> CalyxResult<Vec<Track>> {

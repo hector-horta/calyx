@@ -50,6 +50,11 @@ pub struct TuiApp {
     pub queue_state: ListState,
     pub playlists: Vec<UserPlaylist>,
     pub playlist_state: ListState,
+    /// The user's radio stations (tab 3).
+    pub(crate) stations: Vec<calyx_core::radio::Station>,
+    pub(crate) station_state: ListState,
+    /// The station playing, while it keeps the queue topped up.
+    pub(crate) radio: Option<crate::radio::Radio>,
     pub active_view: ActiveView,
     pub current_track: Option<Track>,
     pub current_artwork: Option<TerminalCoverArt>,
@@ -141,6 +146,9 @@ impl TuiApp {
             selected_index: 0,
             playlists: Vec::new(),
             playlist_state: ListState::default(),
+            stations: Vec::new(),
+            station_state: ListState::default(),
+            radio: None,
             list_state,
             queue: PlaybackQueue::new(),
             queue_state,
@@ -179,7 +187,7 @@ impl TuiApp {
 
     pub fn selected_track(&self) -> Option<Track> {
         match self.active_view {
-            ActiveView::Help | ActiveView::Playlists => None,
+            ActiveView::Help | ActiveView::Playlists | ActiveView::Radio => None,
             ActiveView::Queue => self
                 .queue
                 .upcoming()

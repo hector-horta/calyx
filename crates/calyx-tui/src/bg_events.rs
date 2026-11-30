@@ -21,6 +21,10 @@ pub enum BgEvent {
         res: Result<Vec<Track>, String>,
     },
     PlaylistsReady(Result<Vec<UserPlaylist>, String>),
+    /// The user's stations (tab 3).
+    StationsReady(Result<Vec<calyx_core::radio::Station>, String>),
+    /// A batch of songs of a station (id); `true` for its first batch.
+    RadioTracks(String, Result<Vec<Track>, String>, bool),
     /// A playlist opened with Enter (browse its tracks).
     PlaylistOpened(UserPlaylist, Result<Vec<Track>, String>),
     /// A playlist started with 'p' (queue all and play).
@@ -190,6 +194,7 @@ impl TuiApp {
                 err: &e,
             }),
             BgEvent::PlaylistReady(name, Ok(list)) if !list.is_empty() => {
+                self.radio = None;
                 self.queue.clear();
                 for t in &list {
                     self.queue.enqueue_back(t.clone());
@@ -245,6 +250,8 @@ impl TuiApp {
             } => self.on_removed_from_playlist(&playlist_id, &playlist, &song_id, &title, res),
             BgEvent::UpdateInstalled(tag, res) => self.on_update_installed(tag, res),
             BgEvent::NextReady(track, res, lyrics) => self.on_next_ready(track, res, lyrics),
+            BgEvent::StationsReady(res) => self.on_stations(res),
+            BgEvent::RadioTracks(station, res, play) => self.on_radio_tracks(&station, res, play),
         }
     }
 }

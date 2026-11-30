@@ -113,7 +113,7 @@ To unlock full-length playback, your personal library, and your playlists:
 |:---:|:---|
 | <kbd>/</kbd> | **Search** songs, artists, or albums across Apple Music |
 | <kbd>Esc</kbd> / <kbd>Ctrl</kbd>+<kbd>U</kbd> | **Clear the search** while typing (<kbd>Esc</kbd> on an empty bar leaves it) |
-| <kbd>1</kbd> – <kbd>5</kbd> | **Sections**: `1` Recent, `2` New Releases, `3` Radio, `4` Library, `5` Playlists |
+| <kbd>1</kbd> – <kbd>5</kbd> | **Sections**: `1` Recent, `2` New Releases, `3` your radio stations, `4` Library, `5` Playlists |
 | <kbd>o</kbd> | **View Album**: Open the album of the selected track (press again to return) |
 | <kbd>Tab</kbd> | **Toggle View**: Switch between active browser list and the Queue |
 | <kbd>?</kbd> | **Help Screen** with interactive controls and guides |
@@ -129,6 +129,8 @@ To unlock full-length playback, your personal library, and your playlists:
 | <kbd>s</kbd> | **Toggle Shuffle** (`🔀 ON` / `OFF`) |
 | <kbd>r</kbd> | **Toggle Repeat** (`🔁 All` ➔ `🔂 One` ➔ `Off`) |
 | <kbd>p</kbd> | **Play All**: Start playback of the entire current list or playlist |
+| <kbd>R</kbd> | **Radio**: Play the selected song's station; the queue keeps refilling itself |
+| <kbd>e</kbd> | **Equalizer**: Pick a preset, heard live as you move through the list |
 
 ### 📋 Queue & Playlist Management
 | **Key** | **Action** |
