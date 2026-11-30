@@ -26,6 +26,10 @@ pub struct PlaybackQueue {
     history: Vec<Track>,
     repeat_mode: RepeatMode,
     shuffle: bool,
+    /// The song shuffle already picked to come next (see `plan_next`).
+    next_pick: Option<String>,
+    /// Bumped by every change, so a song staged for gapless can be checked.
+    version: u64,
 }
 
 impl PlaybackQueue {
@@ -34,20 +38,48 @@ impl PlaybackQueue {
     }
 
     pub fn enqueue_back(&mut self, track: Track) {
+        self.version += 1;
         self.upcoming.push_back(track);
     }
 
     pub fn enqueue_next(&mut self, track: Track) {
+        self.version += 1;
         self.upcoming.push_front(track);
     }
 
     pub fn remove(&mut self, index: usize) -> Option<Track> {
+        self.version += 1;
         self.upcoming.remove(index)
     }
 
     pub fn clear(&mut self) {
+        self.version += 1;
+        self.next_pick = None;
         self.upcoming.clear();
         self.history.clear();
+    }
+
+    /// Changes with every change to the queue or its modes.
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
+    /// The song the automatic advance after `current` will play, decided
+    /// now: with shuffle the random pick is kept, so `next_track` plays the
+    /// same song (a pick that is still queued stays). Nothing changes when
+    /// there is no next song.
+    pub fn plan_next(&mut self, current: Option<&Track>) -> Option<Track> {
+        if let Some(id) = &self.next_pick
+            && let Some(t) = self.upcoming.iter().find(|t| &t.id == id)
+        {
+            return Some(t.clone());
+        }
+        let mut probe = self.clone();
+        let next = probe.advance(current.cloned(), true)?;
+        if self.shuffle && current.is_none_or(|c| c.id != next.id) {
+            self.next_pick = Some(next.id.clone());
+        }
+        Some(next)
     }
 
     /// Automatic advance (track finished): honours Repeat One.
@@ -61,6 +93,8 @@ impl PlaybackQueue {
     }
 
     fn advance(&mut self, current: Option<Track>, honor_repeat_one: bool) -> Option<Track> {
+        self.version += 1;
+        let pick = self.next_pick.take();
         if honor_repeat_one
             && self.repeat_mode == RepeatMode::One
             && let Some(c) = current
@@ -80,7 +114,10 @@ impl PlaybackQueue {
             }
         }
 
-        if self.shuffle && self.upcoming.len() > 1 {
+        let picked = pick.and_then(|id| self.upcoming.iter().position(|t| t.id == id));
+        if let Some(index) = picked.filter(|_| self.shuffle) {
+            self.upcoming.remove(index)
+        } else if self.shuffle && self.upcoming.len() > 1 {
             self.upcoming.remove(random_index(self.upcoming.len()))
         } else {
             self.upcoming.pop_front()
@@ -88,6 +125,7 @@ impl PlaybackQueue {
     }
 
     pub fn previous_track(&mut self, current: Option<Track>) -> Option<Track> {
+        self.version += 1;
         if self.history.is_empty() {
             return None;
         }
@@ -98,22 +136,30 @@ impl PlaybackQueue {
     }
 
     pub fn toggle_repeat(&mut self) -> RepeatMode {
+        self.version += 1;
+        self.next_pick = None;
         self.repeat_mode = self.repeat_mode.next_mode();
         self.repeat_mode
     }
 
     pub fn toggle_shuffle(&mut self) -> bool {
+        self.version += 1;
+        self.next_pick = None;
         self.shuffle = !self.shuffle;
         self.shuffle
     }
 
     /// Sets the repeat mode (restoring a saved session).
     pub fn set_repeat_mode(&mut self, mode: RepeatMode) {
+        self.version += 1;
+        self.next_pick = None;
         self.repeat_mode = mode;
     }
 
     /// Turns shuffle on or off (restoring a saved session).
     pub fn set_shuffle(&mut self, on: bool) {
+        self.version += 1;
+        self.next_pick = None;
         self.shuffle = on;
     }
 
@@ -137,8 +183,12 @@ impl PlaybackQueue {
         self.upcoming.is_empty()
     }
 
+    /// The next queued song: shuffle's pick once `plan_next` made it.
     pub fn peek_next(&self) -> Option<&Track> {
-        self.upcoming.front()
+        let picked = self.next_pick.as_ref();
+        picked
+            .and_then(|id| self.upcoming.iter().find(|t| &t.id == id))
+            .or_else(|| self.upcoming.front())
     }
 }
 

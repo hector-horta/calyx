@@ -10,6 +10,8 @@ mod apple_request;
 pub mod audio;
 /// Local disk cache for decrypted streaming audio.
 pub mod audio_cache;
+/// The next song, queued behind the playing one for gapless playback.
+mod audio_staged;
 /// Authentication and session management.
 pub mod auth;
 /// Pluggable Service Facade contract and native backend providers.
@@ -108,6 +110,7 @@ pub mod wvd_builtin;
 pub use api::AppleMusicClient;
 pub use audio::NativeAudioEngine;
 pub use audio_cache::AudioCache;
+pub use audio_staged::TrackEnd;
 pub use auth::{SessionConfig, fetch_apple_developer_token};
 pub use backend::{AppleMusicBackend, AudioSource, ResolvedAudio, SectionType, StreamingBackend};
 pub use db::CatalogStore;

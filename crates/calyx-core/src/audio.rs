@@ -1,3 +1,4 @@
+use crate::audio_staged::{NextTrack, StageState, Staged, TrackEnd, pcm_duration};
 use crate::decode::{DecodedTrack, decode_track};
 use crate::error::{CalyxError, CalyxResult};
 use crate::models::PlaybackStatus;
@@ -19,6 +20,8 @@ struct PlayerState {
     accumulated: Duration,
     status: PlaybackStatus,
     spectrum: Vec<SpectrumFrame>,
+    /// The song queued behind the current one (gapless), if any.
+    next: Option<NextTrack>,
 }
 
 impl PlayerState {
@@ -57,6 +60,7 @@ impl NativeAudioEngine {
                 accumulated: Duration::ZERO,
                 status: PlaybackStatus::Stopped,
                 spectrum: Vec::new(),
+                next: None,
             }),
         }
     }
@@ -76,9 +80,7 @@ impl NativeAudioEngine {
             pcm,
             spectrum,
         } = track;
-        // To the millisecond: the UI shows this length (a 30 s preview too).
-        let frames = pcm.len() as u64 / u64::from(channels).max(1);
-        let duration = Duration::from_millis(frames * 1000 / u64::from(sample_rate).max(1));
+        let duration = pcm_duration(channels, sample_rate, pcm.len());
         let volume = self.lock().volume;
         // Build the sink without holding the lock.
         let new_sink = match &self.handle {
@@ -97,6 +99,7 @@ impl NativeAudioEngine {
             old.stop();
         }
         st.sink = new_sink;
+        st.next = None;
         st.duration = duration;
         st.spectrum = spectrum;
         st.accumulated = Duration::ZERO;
@@ -132,9 +135,52 @@ impl NativeAudioEngine {
         if let Some(sink) = st.sink.take() {
             sink.stop();
         }
+        st.next = None;
         st.started_at = None;
         st.accumulated = Duration::ZERO;
         st.status = PlaybackStatus::Stopped;
+    }
+
+    /// Queues `track` right behind the current song, so it starts without a
+    /// gap when that one ends. Replaces a song staged before; false (and
+    /// nothing queued) when no song is loaded.
+    pub fn stage_next(&self, track: DecodedTrack) -> bool {
+        let mut st = self.lock();
+        if st.status == PlaybackStatus::Stopped {
+            return false;
+        }
+        if let Some(old) = st.next.take() {
+            old.state.cancel();
+        }
+        let DecodedTrack {
+            channels,
+            sample_rate,
+            pcm,
+            spectrum,
+        } = track;
+        let duration = pcm_duration(channels, sample_rate, pcm.len());
+        let state = StageState::default();
+        if let Some(sink) = st.sink.as_ref() {
+            let samples = SamplesBuffer::new(channels, sample_rate, pcm);
+            sink.append(Staged::new(samples, state.clone()));
+        }
+        st.next = Some(NextTrack {
+            state,
+            duration,
+            spectrum,
+        });
+        true
+    }
+
+    /// Calls off the staged song; false when there is none, or when it has
+    /// already started (the next poll reports the join).
+    pub fn unstage(&self) -> bool {
+        let mut st = self.lock();
+        let called_off = st.next.as_ref().is_some_and(|n| n.state.cancel());
+        if called_off {
+            st.next = None;
+        }
+        called_off
     }
 
     /// Jumps to `to` in the current track (never past its end) and returns
@@ -175,20 +221,40 @@ impl NativeAudioEngine {
         (st.elapsed(), st.duration)
     }
 
-    /// True once, when a playing track runs out; the engine then stops.
-    pub fn is_finished(&self) -> bool {
+    /// Reports, once, the end of the playing song: either the staged one
+    /// took over (its length and spectrum become the current ones, and the
+    /// time already played of it carries over), or nothing did and the
+    /// engine stops.
+    pub fn poll_end(&self) -> TrackEnd {
         let mut st = self.lock();
-        // Without an audio device there is no sink to drain: go by the clock.
-        let ran_out = match st.sink.as_ref() {
-            Some(sink) => sink.empty(),
-            None => st.elapsed() >= st.duration,
-        };
-        let finished = st.status == PlaybackStatus::Playing && ran_out;
-        if finished {
-            st.started_at = None;
-            st.status = PlaybackStatus::Stopped;
+        if st.status != PlaybackStatus::Playing {
+            return TrackEnd::Continuing;
         }
-        finished
+        // Without an audio device there is no sink to drain: go by the clock.
+        let ran_out = st.elapsed() >= st.duration;
+        let joined = st.next.as_ref().is_some_and(|n| match st.sink {
+            Some(_) => n.state.started(),
+            None => ran_out && n.state.start(),
+        });
+        if joined && let Some(next) = st.next.take() {
+            let over = st.elapsed().saturating_sub(st.duration);
+            st.accumulated = over.min(next.duration);
+            st.started_at = Some(Instant::now());
+            st.duration = next.duration;
+            st.spectrum = next.spectrum;
+            return TrackEnd::Joined;
+        }
+        let finished = match st.sink.as_ref() {
+            Some(sink) => sink.empty(),
+            None => ran_out,
+        };
+        if !finished {
+            return TrackEnd::Continuing;
+        }
+        st.next = None;
+        st.started_at = None;
+        st.status = PlaybackStatus::Stopped;
+        TrackEnd::Finished
     }
 
     pub fn status(&self) -> PlaybackStatus {

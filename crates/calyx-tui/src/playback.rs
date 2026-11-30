@@ -5,18 +5,16 @@ use crate::app::{ActiveView, TuiApp};
 use crate::artwork::TerminalCoverArt;
 use crate::bg_events::BgEvent;
 use crate::messages::Msg;
-use calyx_core::{StreamingBackend, Track};
+use calyx_core::{StreamingBackend, Track, TrackEnd};
 
 impl TuiApp {
     pub fn play_track(&mut self, track: Track) {
         if let Some(old) = self.play_task.take() {
             old.abort();
         }
+        self.drop_next();
         self.audio.stop();
-        let seed = format!(
-            "{}:{}:{}:{}",
-            track.id, track.artist, track.album, track.title
-        );
+        let seed = crate::gapless::cover_seed(&track);
         self.current_artwork = Some(TerminalCoverArt::from_jpeg_or_seed(None, &seed));
         self.current_lyrics = vec![calyx_core::LyricLine::new(
             0,
@@ -32,19 +30,10 @@ impl TuiApp {
         let (backend, tx) = (self.backend.clone(), self.bg_tx.clone());
         self.play_task = Some(tokio::spawn(async move {
             let track = backend.complete_track(track).await;
-            if let Some(url) = track.artwork_url.clone() {
-                let (backend, tx, id) = (backend.clone(), tx.clone(), track.id.clone());
-                tokio::spawn(async move {
-                    if let Ok(bytes) = backend.fetch_artwork(&url).await {
-                        // The receiver is only gone once calyx is exiting.
-                        tx.send(BgEvent::ArtworkReady(
-                            id,
-                            TerminalCoverArt::from_jpeg_or_seed(Some(&bytes), &seed),
-                        ))
-                        .ok();
-                    }
-                });
-            }
+            let (art_backend, art_tx, art_track) = (backend.clone(), tx.clone(), track.clone());
+            tokio::spawn(async move {
+                crate::gapless::send_artwork(art_backend, art_tx, &art_track).await
+            });
             let (audio, lyrics) =
                 tokio::join!(backend.resolve_audio(&track), backend.fetch_lyrics(&track));
             tx.send(BgEvent::AudioReady(
@@ -85,9 +74,13 @@ impl TuiApp {
         }
     }
 
+    /// Each loop: follows a song ending (gapless join or plain advance) and
+    /// queue changes that alter what plays next.
     pub fn check_auto_advance(&mut self) {
-        if self.audio.is_finished() {
-            self.play_next();
+        match self.audio.poll_end() {
+            TrackEnd::Joined => self.on_joined(),
+            TrackEnd::Finished => self.play_next(),
+            TrackEnd::Continuing => self.follow_queue(),
         }
     }
 
@@ -126,18 +119,5 @@ impl TuiApp {
             self.queue.enqueue_back(t.clone());
         }
         self.say(Msg::ListEnqueued(self.tracks.len()));
-    }
-
-    pub fn trigger_prefetch_next(&mut self) {
-        let Some(next) = self.queue.peek_next().cloned() else {
-            return;
-        };
-        let id = next.id.clone();
-        self.caching = Some((id.clone(), std::time::Instant::now()));
-        let (backend, tx) = (self.backend.clone(), self.bg_tx.clone());
-        tokio::spawn(async move {
-            backend.prefetch_audio(&next).await;
-            tx.send(BgEvent::PrefetchDone(id)).ok();
-        });
     }
 }

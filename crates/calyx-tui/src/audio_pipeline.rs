@@ -49,7 +49,7 @@ impl TuiApp {
                     self.audio_hint = hint;
                     self.zones.player.clear_status(); // "Loading audio..." is done
                     self.current_track = Some(track);
-                    self.trigger_prefetch_next();
+                    self.prepare_next();
                 }
                 Err(e) => self.say(crate::messages::Msg::AudioError(&e.to_string())),
             },
