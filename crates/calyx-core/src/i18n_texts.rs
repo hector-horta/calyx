@@ -55,8 +55,12 @@ impl Language {
     }
     pub fn search_placeholder(&self) -> &'static str {
         match self {
-            Self::Es => " 🔍 Presiona '/' para buscar canciones, artistas o álbumes...",
-            Self::En => " 🔍 Press '/' to search songs, artists or albums...",
+            Self::Es => {
+                " 🔍 '/' busca canciones, artistas o álbumes · 'v' arma una cola según tu ánimo"
+            }
+            Self::En => {
+                " 🔍 '/' searches songs, artists or albums · 'v' builds a queue from your mood"
+            }
         }
     }
     pub fn status_playing(&self) -> &'static str {
