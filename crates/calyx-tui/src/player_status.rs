@@ -73,6 +73,15 @@ fn control_spans(app: &TuiApp, compact: bool) -> Vec<Span<'static>> {
         let meter = METER.iter().enumerate();
         spans.extend(meter.map(|(i, &bar)| Span::styled(bar, if i < lit { on } else { OFF })));
     }
+    // "[e] EQ", with the preset's name once it is not Flat.
+    let eq = app.eq_preset;
+    let (eq_text, eq_style) = if eq.is_flat() {
+        (" EQ".to_string(), OFF)
+    } else {
+        (format!(" EQ {}", eq.name(l)), on)
+    };
+    spans.extend([Span::styled(sep, OFF), key_span("e", KEY_STYLE)]);
+    spans.push(Span::styled(eq_text, eq_style));
     spans
 }
 

@@ -21,7 +21,7 @@ pub struct PlaylistPicker {
 const MAX_NAME_CHARS: usize = 100;
 
 /// Next index in a list of `len` items, wrapping around in both directions.
-fn step(current: usize, len: usize, down: bool) -> usize {
+pub(crate) fn step(current: usize, len: usize, down: bool) -> usize {
     match (len, down) {
         (0, _) => 0,
         (_, true) => (current + 1) % len,

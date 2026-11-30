@@ -1,10 +1,12 @@
 use crate::audio_staged::{NextTrack, StageState, Staged, TrackEnd, pcm_duration};
 use crate::decode::{DecodedTrack, decode_track};
+use crate::eq_presets::Gains;
+use crate::equalizer::{EqControl, Equalized};
 use crate::error::{CalyxError, CalyxResult};
 use crate::models::PlaybackStatus;
 use crate::spectrum::{FRAME_MS, SPECTRUM_BANDS, SpectrumFrame};
 use rodio::{OutputStream, OutputStreamHandle, Sink, buffer::SamplesBuffer};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tracing::info;
 
@@ -34,6 +36,8 @@ pub struct NativeAudioEngine {
     _stream: Option<OutputStream>,
     handle: Option<OutputStreamHandle>,
     state: Mutex<PlayerState>,
+    /// The equalizer curve every song plays through.
+    eq: Arc<EqControl>,
 }
 
 impl NativeAudioEngine {
@@ -62,6 +66,7 @@ impl NativeAudioEngine {
                 spectrum: Vec::new(),
                 next: None,
             }),
+            eq: Arc::default(),
         }
     }
 
@@ -88,7 +93,8 @@ impl NativeAudioEngine {
                 let sink = Sink::try_new(handle)
                     .map_err(|e| CalyxError::Audio(format!("Failed to create audio sink: {e}")))?;
                 sink.set_volume(volume);
-                sink.append(SamplesBuffer::new(channels, sample_rate, pcm));
+                let samples = SamplesBuffer::new(channels, sample_rate, pcm);
+                sink.append(Equalized::new(samples, self.eq.clone()));
                 sink.play();
                 Some(sink)
             }
@@ -162,6 +168,7 @@ impl NativeAudioEngine {
         let state = StageState::default();
         if let Some(sink) = st.sink.as_ref() {
             let samples = SamplesBuffer::new(channels, sample_rate, pcm);
+            let samples = Equalized::new(samples, self.eq.clone());
             sink.append(Staged::new(samples, state.clone()));
         }
         st.next = Some(NextTrack {
@@ -205,6 +212,11 @@ impl NativeAudioEngine {
             None
         };
         to
+    }
+
+    /// Sets the equalizer curve; what plays moves to it within ~150 ms.
+    pub fn set_eq(&self, gains: &Gains) {
+        self.eq.set(gains);
     }
 
     pub fn set_volume(&self, volume: f32) {

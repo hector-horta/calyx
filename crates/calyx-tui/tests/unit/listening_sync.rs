@@ -23,6 +23,7 @@ fn state(ids: &[&str], volume: f32) -> Listening {
                 album_id: None,
             })
             .collect(),
+        eq: "flat".into(),
     }
 }
 
@@ -38,4 +39,7 @@ fn the_fingerprint_follows_what_is_saved() {
     let mut repeating = state(&["1", "2"], 0.5);
     repeating.repeat = RepeatMode::One;
     assert_ne!(base, fingerprint(&repeating), "repeat counts");
+    let mut equalized = state(&["1", "2"], 0.5);
+    equalized.eq = "rock".into();
+    assert_ne!(base, fingerprint(&equalized), "the equalizer counts");
 }

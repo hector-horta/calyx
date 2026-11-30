@@ -75,6 +75,7 @@ pub fn render(frame: &mut Frame<'_>, app: &TuiApp) {
     }
     render_player_panel(frame, player_area, app);
     crate::ui_picker::render_picker(frame, app);
+    crate::ui_eq::render_eq_picker(frame, app);
 }
 
 fn render_central_with_lyrics(

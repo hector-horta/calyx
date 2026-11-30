@@ -1,4 +1,4 @@
-//! Restores the listening session (queue, volume, shuffle, repeat) at start
+//! Restores the listening session (queue, volume, shuffle, repeat, EQ) at start
 //! and saves it while calyx runs: checked at most once a second, written
 //! only when something changed, and once more on a clean exit.
 
@@ -26,6 +26,7 @@ fn fingerprint(state: &Listening) -> u64 {
     state.volume.to_bits().hash(&mut h);
     state.shuffle.hash(&mut h);
     (state.repeat as u8).hash(&mut h);
+    state.eq.hash(&mut h);
     h.finish()
 }
 
@@ -45,6 +46,7 @@ impl TuiApp {
             shuffle: self.queue.is_shuffle(),
             repeat: self.queue.repeat_mode(),
             queue,
+            eq: self.eq_preset.id.to_string(),
         }
     }
 
@@ -57,6 +59,7 @@ impl TuiApp {
         self.audio.set_volume(saved.volume);
         self.queue.set_shuffle(saved.shuffle);
         self.queue.set_repeat_mode(saved.repeat);
+        self.use_eq(calyx_core::eq_presets::find(&saved.eq));
         let count = saved.queue.len();
         for track in saved.queue {
             self.queue.enqueue_back(track);

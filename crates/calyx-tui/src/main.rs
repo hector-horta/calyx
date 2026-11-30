@@ -6,6 +6,7 @@ mod audio_pipeline;
 mod bg_events;
 mod cli;
 mod dancer_figure;
+mod eq_picker;
 mod gapless;
 mod hints;
 mod labels;
@@ -42,6 +43,7 @@ mod spinner;
 mod tasks;
 mod ui;
 mod ui_dancer;
+mod ui_eq;
 mod ui_help;
 mod ui_lists;
 mod ui_lyrics;
@@ -188,11 +190,16 @@ fn run_event_loop(
             app.picker_key(key_event.code);
             continue;
         }
+        if app.eq_picker.is_some() {
+            app.eq_picker_key(key_event.code);
+            continue;
+        }
 
         match key_event.code {
             KeyCode::Char('q') => app.should_quit = true,
             KeyCode::Char('V') => app.update_key(),
             KeyCode::Char('m') => app.open_playlist_picker(),
+            KeyCode::Char('e') => app.open_eq_picker(),
             KeyCode::Char('/') => app.is_editing = true,
             KeyCode::Char('a') => app.enqueue_selected_back(),
             KeyCode::Char('A') => app.enqueue_visible_list(),

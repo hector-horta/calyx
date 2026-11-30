@@ -16,7 +16,7 @@ const MAX_ROWS: u16 = 12;
 const SONG_TITLE_CHARS: usize = 40;
 
 /// A box of `width` x `height` centered in `area` (clamped to it).
-fn centered(area: Rect, width: u16, height: u16) -> Rect {
+pub(crate) fn centered(area: Rect, width: u16, height: u16) -> Rect {
     let [row] = Layout::vertical([Constraint::Length(height.min(area.height))])
         .flex(Flex::Center)
         .areas(area);

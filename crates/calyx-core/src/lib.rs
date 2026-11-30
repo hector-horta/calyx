@@ -32,6 +32,10 @@ pub mod db;
 pub mod decode;
 /// DRM-related functionality (Widevine, Cenc, etc.).
 pub mod drm;
+/// The equalizer presets (10 bands, in dB).
+pub mod eq_presets;
+/// The 10-band equalizer run on the samples as they play.
+pub mod equalizer;
 /// Custom error types and utilities.
 pub mod error;
 /// Error texts that ask the user to do something, in the UI's language.
