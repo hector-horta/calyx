@@ -70,7 +70,8 @@ fn control_spans(app: &TuiApp, compact: bool) -> Vec<Span<'static>> {
     ];
     if !compact {
         spans.push(Span::raw(" "));
-        spans.extend((0..4).map(|i| Span::styled(METER[i], if i < lit { on } else { OFF })));
+        let meter = METER.iter().enumerate();
+        spans.extend(meter.map(|(i, &bar)| Span::styled(bar, if i < lit { on } else { OFF })));
     }
     spans
 }

@@ -11,14 +11,14 @@ use ratatui::{
 };
 
 pub fn render(frame: &mut Frame<'_>, app: &TuiApp) {
-    let chunks = Layout::default()
+    let [search_area, central_area, player_area] = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
             Constraint::Length(3),
             Constraint::Min(8),
             Constraint::Length(12),
         ])
-        .split(frame.area());
+        .areas(frame.area());
     let l = app.language;
     let nav_line = tab_bar(vec![
         tab("1", l.nav_home(), app.active_view == ActiveView::Home),
@@ -66,14 +66,14 @@ pub fn render(frame: &mut Frame<'_>, app: &TuiApp) {
                 Style::default().fg(Color::White)
             })
             .block(top_block),
-        chunks[0],
+        search_area,
     );
 
     match app.active_view {
-        ActiveView::Help => crate::ui_help::render_help(frame, chunks[1], app, nav_line),
-        _ => render_central_with_lyrics(frame, chunks[1], app, nav_line),
+        ActiveView::Help => crate::ui_help::render_help(frame, central_area, app, nav_line),
+        _ => render_central_with_lyrics(frame, central_area, app, nav_line),
     }
-    render_player_panel(frame, chunks[2], app);
+    render_player_panel(frame, player_area, app);
     crate::ui_picker::render_picker(frame, app);
 }
 
@@ -130,16 +130,16 @@ fn render_central_with_lyrics(
         .title_bottom(bottom.unwrap_or(bottom_bar));
     let inner = outer.inner(area);
     frame.render_widget(outer, area);
-    let cols = Layout::default()
+    let [list_area, lyrics_area] = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Percentage(62), Constraint::Percentage(38)])
-        .split(inner);
+        .areas(inner);
     match app.active_view {
-        ActiveView::Queue => render_queue(frame, cols[0], app),
-        ActiveView::Playlists => render_playlists(frame, cols[0], app),
-        _ => render_tracks(frame, cols[0], app),
+        ActiveView::Queue => render_queue(frame, list_area, app),
+        ActiveView::Playlists => render_playlists(frame, list_area, app),
+        _ => render_tracks(frame, list_area, app),
     }
-    crate::ui_lyrics::render_lyrics(frame, cols[1], app);
+    crate::ui_lyrics::render_lyrics(frame, lyrics_area, app);
 }
 
 /// "Álbum", or "← Biblioteca" (where 'o' goes back to) while an album is shown.

@@ -86,7 +86,7 @@ pub fn spectrum_row(
         } else {
             val.saturating_sub(r * 8).min(8) as usize
         };
-        let glyph = BAR_GLYPHS[idx];
+        let glyph = BAR_GLYPHS.get(idx).copied().unwrap_or(" ");
         for c in 0..layout.bar_w {
             let cell = (b as u16 * layout.bar_w + c) as f64;
             let col = if cell + 1.0 <= progress_cell {

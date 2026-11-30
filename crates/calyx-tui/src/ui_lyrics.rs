@@ -91,7 +91,9 @@ pub fn render_lyrics(frame: &mut Frame<'_>, area: Rect, app: &TuiApp) {
     // While the lyrics are being fetched the placeholder shows the activity
     // spinner instead of the note.
     let syncing = app.current_lyrics.len() == 1
-        && app.current_lyrics[0].text == crate::messages::Msg::SyncingLyrics.text(app.language);
+        && app.current_lyrics.first().is_some_and(|line| {
+            line.text == crate::messages::Msg::SyncingLyrics.text(app.language)
+        });
     let marker = match app.activity.spinner().filter(|_| syncing) {
         Some(frame) => format!(" {frame} "),
         None => " ♪ ".to_string(),

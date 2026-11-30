@@ -32,11 +32,11 @@ fn row(lead: String, cell: &'static str, rest: String) -> ListItem<'static> {
 }
 
 fn split_header(area: Rect) -> (Rect, Rect) {
-    let parts = Layout::default()
+    let [header_area, body_area] = Layout::default()
         .direction(Direction::Vertical)
         .constraints([Constraint::Length(1), Constraint::Min(0)])
-        .split(area);
-    (parts[0], parts[1])
+        .areas(area);
+    (header_area, body_area)
 }
 
 fn header(frame: &mut Frame<'_>, area: Rect, text: String) {
