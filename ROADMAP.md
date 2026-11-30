@@ -42,6 +42,26 @@ Getting calyx onto machines without friction. [Milestone](https://github.com/hec
 - [#90](https://github.com/hector-horta/calyx/issues/90) Install through package managers: Homebrew, Scoop/winget, AUR
 - [#91](https://github.com/hector-horta/calyx/issues/91) CHANGELOG and a contributing guide
 
+## 0.6 — Audio engine
+
+The two changes to how calyx plays audio, gapless first because the equalizer is built on its single sink. [Milestone](https://github.com/hector-horta/calyx/milestone/6)
+
+- [#112](https://github.com/hector-horta/calyx/issues/112) Gapless: start the next song without a pause
+- [#113](https://github.com/hector-horta/calyx/issues/113) 10-band equalizer with presets (<kbd>e</kbd>)
+
+## 0.7 — Discover
+
+Music calyx picks for you. The radio comes first: the vibe mode reuses its queue refill. [Milestone](https://github.com/hector-horta/calyx/milestone/7)
+
+- [#114](https://github.com/hector-horta/calyx/issues/114) Radio from a song (<kbd>R</kbd>)
+- [#115](https://github.com/hector-horta/calyx/issues/115) Vibe mode: a queue from a mood, without a language model (<kbd>v</kbd>)
+
+## 0.8 — Own Widevine CDM
+
+Whether calyx can stop depending on its one built-in device key. A spike on its own branch; its answer feeds [#94](https://github.com/hector-horta/calyx/issues/94). [Milestone](https://github.com/hector-horta/calyx/milestone/8)
+
+- [#116](https://github.com/hector-horta/calyx/issues/116) Spike: Google's Widevine CDM in-process instead of the built-in device key
+
 ## 1.0 — Freeze and ship
 
 [Milestone](https://github.com/hector-horta/calyx/milestone/5)
