@@ -1,18 +1,13 @@
 use super::*;
 
 #[test]
-fn the_curve_has_one_bar_per_band_scaled_from_minus_to_plus_6_db() {
-    assert_eq!(curve(&[0.0; 10]).chars().count(), 10);
-    let mut gains = [0.0; 10];
-    gains[0] = 6.0;
-    gains[1] = -6.0;
-    let bars: Vec<char> = curve(&gains).chars().collect();
-    assert_eq!(bars[0], '█');
-    assert_eq!(bars[1], '▁');
-    assert!(
-        bars[2] > bars[1] && bars[2] < bars[0],
-        "0 dB sits in the middle"
-    );
+fn the_curve_has_one_point_per_band_in_db() {
+    let rock = calyx_core::eq_presets::find("rock").gains;
+    let curve = points(&rock);
+    assert_eq!(curve.len(), 10);
+    assert_eq!(curve[0], (0.0, 4.0));
+    assert_eq!(curve[9], (9.0, 4.0));
+    assert!(curve.iter().all(|(_, db)| db.abs() < DB_RANGE));
 }
 
 #[test]

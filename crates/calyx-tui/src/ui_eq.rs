@@ -1,29 +1,31 @@
-//! Popup of the 'e' equalizer picker: every preset with its curve.
+//! Popup of the 'e' equalizer picker: the presets on the left, the curve of
+//! the selected one on the right as a line graph (dB over frequency).
 
 use crate::app::TuiApp;
 use crate::hints::{LABEL_STYLE, hint_bar};
-use crate::player_spectrum::BAR_GLYPHS;
 use crate::ui_picker::centered;
 use calyx_core::Language;
 use calyx_core::eq_presets::{Gains, PRESETS};
 use ratatui::{
     Frame,
+    layout::{Constraint, Layout},
     style::{Color, Modifier, Style},
-    text::{Line, Span},
-    widgets::{Block, Borders, Clear, List, ListItem},
+    symbols::Marker,
+    text::Line,
+    widgets::{Axis, Block, Borders, Chart, Clear, Dataset, GraphType, List, ListItem},
 };
 
 /// Widest preset name, in characters.
 const NAME_COLS: usize = 13;
+/// The graph's dB range: a little past the presets' ±6 dB.
+const DB_RANGE: f64 = 7.0;
 
-/// A preset's curve, one bar per band: -6 dB lowest, +6 dB full.
-pub fn curve(gains: &Gains) -> String {
+/// The curve as (band index, dB) points, one per band.
+pub fn points(gains: &Gains) -> Vec<(f64, f64)> {
     gains
         .iter()
-        .map(|g| {
-            let level = 1.0 + ((g + 6.0) / 12.0 * 7.0).round().clamp(0.0, 7.0);
-            BAR_GLYPHS.get(level as usize).copied().unwrap_or(" ")
-        })
+        .enumerate()
+        .map(|(band, db)| (band as f64, f64::from(*db)))
         .collect()
 }
 
@@ -36,16 +38,10 @@ pub fn render_eq_picker(frame: &mut Frame<'_>, app: &TuiApp) {
         Language::Es => (" Ecualizador ", "Probar", "Usar", "Volver"),
         Language::En => (" Equalizer ", "Try", "Use", "Back"),
     };
-    let items: Vec<ListItem> = PRESETS
-        .iter()
-        .map(|p| {
-            ListItem::new(Line::from(vec![
-                Span::raw(format!("{:<NAME_COLS$} ", p.name(lang))),
-                Span::styled(curve(&p.gains), Style::new().fg(Color::Cyan)),
-            ]))
-        })
-        .collect();
-    let area = centered(frame.area(), 38, PRESETS.len() as u16 + 2);
+    // A blank line between presets when the screen is tall enough.
+    let roomy = frame.area().height >= PRESETS.len() as u16 * 2 + 2;
+    let rows = if roomy { 2 } else { 1 };
+    let area = centered(frame.area(), 66, PRESETS.len() as u16 * rows + 2);
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(Style::new().fg(Color::Cyan))
@@ -55,18 +51,64 @@ pub fn render_eq_picker(frame: &mut Frame<'_>, app: &TuiApp) {
             ("Enter", keep, LABEL_STYLE),
             ("Esc", back, LABEL_STYLE),
         ]));
-    let list = List::new(items)
-        .block(block)
-        .highlight_symbol("▶ ")
-        .highlight_style(
-            Style::default()
-                .fg(Color::Black)
-                .bg(Color::Cyan)
-                .add_modifier(Modifier::BOLD),
-        );
-    let mut state = picker.state.clone();
+    let inner = block.inner(area);
     frame.render_widget(Clear, area);
-    frame.render_stateful_widget(list, area, &mut state);
+    frame.render_widget(block, area);
+    let [list_area, graph_area] = Layout::horizontal([
+        Constraint::Length(NAME_COLS as u16 + 4),
+        Constraint::Fill(1),
+    ])
+    .areas(inner);
+
+    let items: Vec<ListItem> = PRESETS
+        .iter()
+        .map(|p| {
+            let mut lines = vec![Line::from(p.name(lang))];
+            if roomy {
+                lines.push(Line::from(""));
+            }
+            ListItem::new(lines)
+        })
+        .collect();
+    let list = List::new(items).highlight_symbol("▶ ").highlight_style(
+        Style::default()
+            .fg(Color::Black)
+            .bg(Color::Cyan)
+            .add_modifier(Modifier::BOLD),
+    );
+    let mut state = picker.state.clone();
+    frame.render_stateful_widget(list, list_area, &mut state);
+
+    let selected = picker.state.selected().and_then(|i| PRESETS.get(i));
+    let curve = points(&selected.map(|p| p.gains).unwrap_or_default());
+    let zero = [(0.0, 0.0), (9.0, 0.0)];
+    let datasets = vec![
+        Dataset::default()
+            .marker(Marker::Braille)
+            .graph_type(GraphType::Line)
+            .style(Style::new().fg(Color::DarkGray))
+            .data(&zero),
+        Dataset::default()
+            .marker(Marker::Braille)
+            .graph_type(GraphType::Line)
+            .style(Style::new().fg(Color::Cyan))
+            .data(&curve),
+    ];
+    let axis_style = Style::new().fg(Color::DarkGray);
+    let chart = Chart::new(datasets)
+        .x_axis(
+            Axis::default()
+                .bounds([0.0, 9.0])
+                .style(axis_style)
+                .labels(["32", "250", "2k", "16k"]),
+        )
+        .y_axis(
+            Axis::default()
+                .bounds([-DB_RANGE, DB_RANGE])
+                .style(axis_style)
+                .labels(["-6 dB", "0", "+6 dB"]),
+        );
+    frame.render_widget(chart, graph_area);
 }
 
 #[cfg(test)]
