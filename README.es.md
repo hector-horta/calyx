@@ -144,7 +144,7 @@ Para escuchar tus canciones completas, tus playlists y tu biblioteca personal:
 ### ⚙️ Preferencias
 | **Tecla** | **Acción** |
 |:---:|:---|
-| <kbd>y</kbd> | **Pronunciación Fonética**: Alterna entre letra original, fonética o modo dual |
+| <kbd>y</kbd> | **Letras**: Alterna entre letra original, romaji o modo dual |
 | <kbd>L</kbd> | **Cambiar Idioma**: Alterna al instante entre Español e Inglés |
 | <kbd>u</kbd> | **Iniciar sesión** con tu cuenta de Apple Music |
 | <kbd>V</kbd> | **Nueva versión**: Abre la página de descarga cuando la barra superior muestra `→ vX.Y.Z disponible` |

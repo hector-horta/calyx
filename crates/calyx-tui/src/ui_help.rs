@@ -32,7 +32,7 @@ pub fn render_help(frame: &mut Frame<'_>, area: Rect, app: &TuiApp, nav_line: Li
                     .add_modifier(Modifier::BOLD),
             )),
             Line::from("  [p] Reproducir Lista   [a] Encolar   [n] A continuación"),
-            Line::from("  [d] Quitar Pista       [c] Limpiar Todo      [y] Fonética (Dual/Romaji)"),
+            Line::from("  [d] Quitar Pista       [c] Limpiar Todo      [y] Letras (Dual/Romaji)"),
             Line::from("  [o] Álbum / Volver     [A] Encolar Lista Entera  [f] Álbum a Biblioteca"),
             Line::from("  [m] Agregar a Playlist   [d] Quitar de la Playlist abierta (2 veces)"),
             Line::from(""),

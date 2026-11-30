@@ -2,7 +2,7 @@
 //! and the meters (spectrum, time, notices and the audio status).
 
 use crate::app::TuiApp;
-use crate::hints::{LABEL_STYLE, hint_bar_fit};
+use crate::hint_fit::{Hint, fit};
 use crate::player_spectrum::{BarLayout, spectrum_row};
 use crate::player_status::{progress, status_lines};
 use crate::ui::truncate;
@@ -32,13 +32,14 @@ pub fn render_player_panel(frame: &mut Frame<'_>, area: Rect, app: &TuiApp) {
 
 fn render_meters_box(frame: &mut Frame<'_>, area: Rect, app: &TuiApp) {
     let l = app.language;
+    use crate::labels as lb;
     let keys = [
-        ("Enter", l.btn_play(), LABEL_STYLE),
-        (l.key_space(), l.btn_pause(), LABEL_STYLE),
-        ("< / >", l.btn_prev_next(), LABEL_STYLE),
-        ("- / +", l.btn_volume(), LABEL_STYLE),
+        Hint::new("Enter", l.btn_play()).short("Play"),
+        Hint::new(l.key_space(), l.btn_pause()).short_key(lb::space_short(l)),
+        Hint::new("< / >", l.btn_prev_next()).short(lb::prev_next_short(l)),
+        Hint::new("- / +", l.btn_volume()).short("Vol"),
     ];
-    let bar = hint_bar_fit(&keys, area.width.saturating_sub(2) as usize);
+    let bar = fit(&keys, area.width.saturating_sub(2) as usize);
     let block = Block::default()
         .borders(Borders::ALL)
         .padding(Padding::right(crate::player_track::RIGHT_MARGIN))

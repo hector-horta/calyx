@@ -1,5 +1,6 @@
 use crate::app::{ActiveView, PhoneticMode, TuiApp};
-use crate::hints::{LABEL_STYLE, hint, hint_bar, hint_bar_fit, tab, tab_bar};
+use crate::hint_fit::{Hint, fit};
+use crate::hints::{LABEL_STYLE, hint, hint_bar, tab, tab_bar};
 use crate::ui_lists::{render_playlists, render_queue, render_tracks};
 use crate::ui_player::render_player_panel;
 use ratatui::{
@@ -106,26 +107,25 @@ fn render_central_with_lyrics(
             ("y", phonetic, yellow),
             ("c", l.btn_clear_all(), LABEL_STYLE),
         ]),
-        // Most used first: in narrow terminals the last hints are dropped.
+        // Most used first: in very narrow terminals the last hints are dropped.
         _ => {
+            use crate::labels as lb;
+            let (album, album_short) = album_key_labels(app);
             let mut items = vec![
-                ("a", l.btn_enqueue(), LABEL_STYLE),
-                ("n", l.btn_next_in_queue(), LABEL_STYLE),
-                ("R", crate::labels::song_radio(l), LABEL_STYLE),
-                ("p", l.btn_play_list(), LABEL_STYLE),
-                ("o", album_key_label(app), LABEL_STYLE),
-                ("m", crate::labels::to_playlist(l), LABEL_STYLE),
-                ("f", crate::labels::album_to_library(l), LABEL_STYLE),
-                ("y", phonetic, yellow),
-                ("c", l.btn_clear_all(), LABEL_STYLE),
+                Hint::new("a", l.btn_enqueue()).short(lb::enqueue_short(l)),
+                Hint::new("n", l.btn_next_in_queue()).short(lb::play_next_short(l)),
+                Hint::new("R", lb::song_radio(l)).short("Radio"),
+                Hint::new("p", l.btn_play_list()).short(lb::play_list_short(l)),
+                Hint::new("o", album).short(album_short),
+                Hint::new("m", lb::to_playlist(l)).short("+Playlist"),
+                Hint::new("f", lb::album_to_library(l)),
+                Hint::new("y", phonetic).style(yellow),
+                Hint::new("c", l.btn_clear_all()),
             ];
             if app.can_remove_from_open_playlist() {
-                items.insert(
-                    6,
-                    ("d", crate::labels::remove_from_playlist(l), LABEL_STYLE),
-                );
+                items.insert(6, Hint::new("d", lb::remove_from_playlist(l)));
             }
-            hint_bar_fit(&items, area.width.saturating_sub(2) as usize)
+            fit(&items, area.width.saturating_sub(2) as usize)
         }
     };
     // List messages replace the key hints while they are relevant.
@@ -150,11 +150,15 @@ fn render_central_with_lyrics(
     crate::ui_lyrics::render_lyrics(frame, lyrics_area, app);
 }
 
-/// "Álbum", or "← Biblioteca" (where 'o' goes back to) while an album is shown.
-fn album_key_label(app: &TuiApp) -> &'static str {
+/// Labels of the 'o' key, full and short: the album, or "← <view>" / "←"
+/// while an album is shown.
+fn album_key_labels(app: &TuiApp) -> (&'static str, &'static str) {
     match app.album_back.as_ref().filter(|_| app.showing_album()) {
-        Some(saved) => crate::labels::back_to(app.language, saved.view),
-        None => crate::labels::album(app.language),
+        Some(saved) => (crate::labels::back_to(app.language, saved.view), "←"),
+        None => {
+            let album = crate::labels::album(app.language);
+            (album, album)
+        }
     }
 }
 

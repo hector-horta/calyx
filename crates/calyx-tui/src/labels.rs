@@ -73,6 +73,46 @@ pub fn song_radio(lang: Language) -> &'static str {
     }
 }
 
+/// Short label of the 'a' key, for narrow boxes.
+pub fn enqueue_short(lang: Language) -> &'static str {
+    match lang {
+        Language::Es => "Encolar",
+        Language::En => "Queue",
+    }
+}
+
+/// Short label of the 'n' key ("A continuación").
+pub fn play_next_short(lang: Language) -> &'static str {
+    match lang {
+        Language::Es => "Después",
+        Language::En => "Next",
+    }
+}
+
+/// Short label of the 'p' key ("Reproducir lista"): ▶ stands for the verb.
+pub fn play_list_short(lang: Language) -> &'static str {
+    match lang {
+        Language::Es => "▶ Lista",
+        Language::En => "▶ All",
+    }
+}
+
+/// Short name of the space bar.
+pub fn space_short(lang: Language) -> &'static str {
+    match lang {
+        Language::Es => "Esp",
+        Language::En => "Spc",
+    }
+}
+
+/// Short label of '< / >'.
+pub fn prev_next_short(lang: Language) -> &'static str {
+    match lang {
+        Language::Es => "Ant/Sig",
+        Language::En => "Prev/Next",
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/unit/labels.rs"]
 mod tests;

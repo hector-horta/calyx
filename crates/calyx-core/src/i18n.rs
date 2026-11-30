@@ -214,19 +214,19 @@ impl Language {
     }
     pub fn btn_phonetic_dual(&self) -> &'static str {
         match self {
-            Self::Es => "Fonética: Dual",
+            Self::Es => "Letras: Dual",
             Self::En => "Lyrics: Dual",
         }
     }
     pub fn btn_phonetic_only(&self) -> &'static str {
         match self {
-            Self::Es => "Fonética: Romaji",
+            Self::Es => "Letras: Romaji",
             Self::En => "Lyrics: Romaji",
         }
     }
     pub fn btn_phonetic_off(&self) -> &'static str {
         match self {
-            Self::Es => "Fonética: Off",
+            Self::Es => "Letras: Off",
             Self::En => "Lyrics: Off",
         }
     }
