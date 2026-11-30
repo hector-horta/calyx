@@ -63,6 +63,13 @@ impl Language {
             }
         }
     }
+    /// Shown in the search bar while it waits for a mood ('v').
+    pub fn vibe_example(&self) -> &'static str {
+        match self {
+            Self::Es => "ej. noche de lluvia, gym, viaje en ruta (Enter arma la cola, Esc sale)",
+            Self::En => "e.g. rainy night, gym, road trip (Enter builds the queue, Esc leaves)",
+        }
+    }
     pub fn status_playing(&self) -> &'static str {
         match self {
             Self::Es => "▶  Reproduciendo",

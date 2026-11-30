@@ -34,7 +34,11 @@ pub fn render(frame: &mut Frame<'_>, app: &TuiApp) {
         tab("L", l.nav_lang(), false),
     ]);
 
-    let search_text = if app.is_editing {
+    let search_text = if app.is_editing && app.vibe_editing && app.search_input.is_empty() {
+        format!(" 🌀 █ {}", l.vibe_example())
+    } else if app.is_editing && app.vibe_editing {
+        format!(" 🌀 {}█", app.search_input)
+    } else if app.is_editing {
         format!(" 🔍 {}█", app.search_input)
     } else if app.search_input.is_empty() {
         l.search_placeholder().to_string()
@@ -76,7 +80,6 @@ pub fn render(frame: &mut Frame<'_>, app: &TuiApp) {
     render_player_panel(frame, player_area, app);
     crate::ui_picker::render_picker(frame, app);
     crate::ui_eq::render_eq_picker(frame, app);
-    crate::ui_vibe::render_vibe_prompt(frame, app);
 }
 
 fn render_central_with_lyrics(

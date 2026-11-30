@@ -1,44 +1,37 @@
-//! 'v': type a mood ("noche de lluvia", "gym", "late night coding") and play
-//! a queue mixed from Apple's editorial playlists for it (`calyx_core::vibe`).
-//! It plays like a radio, refilling itself. While the prompt is open it
-//! receives every key (see `main.rs`).
+//! 'v': the search bar takes a mood instead of a search ("noche de lluvia",
+//! "gym", "late night coding"); Enter plays a queue mixed from Apple's
+//! editorial playlists for it (`calyx_core::vibe`), refilling itself like a
+//! radio.
 
 use crate::app::TuiApp;
 use crate::messages_radio::RadioMsg;
 use crate::radio::Source;
 use calyx_core::vibe::MAX_MOOD_CHARS;
-use crossterm::event::KeyCode;
 use std::collections::HashSet;
 
 impl TuiApp {
+    /// 'v': starts typing a mood in the search bar.
     pub fn open_vibe_prompt(&mut self) {
-        self.vibe_prompt = Some(String::new());
+        self.search_input.clear();
+        self.vibe_editing = true;
+        self.is_editing = true;
         self.say(RadioMsg::PickVibe);
     }
 
-    /// Keys while the prompt is open: type, erase, play with Enter, close with Esc.
-    pub fn vibe_key(&mut self, code: KeyCode) {
-        let Some(mood) = self.vibe_prompt.as_mut() else {
+    /// Enter while the search bar holds a mood: plays it. The bar is left
+    /// empty, so it does not read as a search.
+    pub(crate) fn submit_vibe(&mut self) {
+        self.vibe_editing = false;
+        let mood: String = self
+            .search_input
+            .trim()
+            .chars()
+            .take(MAX_MOOD_CHARS)
+            .collect();
+        self.search_input.clear();
+        if mood.is_empty() {
             return;
-        };
-        match code {
-            KeyCode::Char(c) if mood.chars().count() < MAX_MOOD_CHARS => mood.push(c),
-            KeyCode::Backspace => {
-                mood.pop();
-            }
-            KeyCode::Enter => {
-                let mood = mood.trim().to_string();
-                if !mood.is_empty() {
-                    self.vibe_prompt = None;
-                    self.start_vibe(mood);
-                }
-            }
-            KeyCode::Esc => self.vibe_prompt = None,
-            _ => {}
         }
-    }
-
-    fn start_vibe(&mut self, mood: String) {
         let source = Source::Vibe {
             mood: mood.clone(),
             page: 0,

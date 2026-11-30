@@ -51,7 +51,6 @@ mod ui_lists;
 mod ui_lyrics;
 mod ui_picker;
 mod ui_player;
-mod ui_vibe;
 mod update_install;
 mod version_badge;
 mod vibe;
@@ -180,11 +179,18 @@ fn run_event_loop(
 
         if app.is_editing {
             match search_input::edit(&mut app.search_input, key_event) {
+                search_input::SearchEdit::Submit if app.vibe_editing => {
+                    app.is_editing = false;
+                    app.submit_vibe();
+                }
                 search_input::SearchEdit::Submit => {
                     app.is_editing = false;
                     app.start_search();
                 }
-                search_input::SearchEdit::Leave => app.is_editing = false,
+                search_input::SearchEdit::Leave => {
+                    app.is_editing = false;
+                    app.vibe_editing = false;
+                }
                 search_input::SearchEdit::Typing => {}
             }
             continue;
@@ -196,10 +202,6 @@ fn run_event_loop(
         }
         if app.eq_picker.is_some() {
             app.eq_picker_key(key_event.code);
-            continue;
-        }
-        if app.vibe_prompt.is_some() {
-            app.vibe_key(key_event.code);
             continue;
         }
 

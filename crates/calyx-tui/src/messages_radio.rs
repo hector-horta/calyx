@@ -15,7 +15,7 @@ pub enum RadioMsg<'a> {
     LoadingStations,
     NoStations,
     StationsError(&'a str),
-    /// The 'v' prompt is open.
+    /// The search bar waits for a mood ('v').
     PickVibe,
     VibeStarting(&'a str),
     VibePlaying(&'a str),
