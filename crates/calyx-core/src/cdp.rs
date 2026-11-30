@@ -62,7 +62,7 @@ pub(crate) async fn send_cdp_command(ws_url: &str, json_cmd: &str) -> Option<Str
             let Ok(n) = stream.read(&mut hdr_buf).await else {
                 continue;
             };
-            if !String::from_utf8_lossy(&hdr_buf[..n]).contains("101") {
+            if !String::from_utf8_lossy(hdr_buf.get(..n).unwrap_or_default()).contains("101") {
                 tokio::time::sleep(Duration::from_millis(80)).await;
                 continue;
             }
@@ -96,9 +96,7 @@ fn encode_ws_client_frame(payload: &[u8]) -> Vec<u8> {
     }
     let mask = [0x37u8, 0xfa, 0x21, 0x3d];
     frame.extend_from_slice(&mask);
-    for (i, &b) in payload.iter().enumerate() {
-        frame.push(b ^ mask[i % 4]);
-    }
+    frame.extend(payload.iter().zip(mask.iter().cycle()).map(|(b, m)| b ^ m));
     frame
 }
 

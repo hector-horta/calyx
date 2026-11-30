@@ -1,3 +1,4 @@
+use crate::be_bytes::{array, be_u16, be_u32};
 use crate::drm::CbcsDecryptor;
 use crate::error::{CalyxError, CalyxResult};
 use aes::Aes128;
@@ -21,20 +22,8 @@ pub fn scan_mp4_boxes(data: &[u8]) -> Vec<Mp4BoxHeader> {
     let mut boxes = Vec::new();
     let mut cursor = 0usize;
 
-    while cursor + 8 <= data.len() {
-        let raw_size = u32::from_be_bytes([
-            data[cursor],
-            data[cursor + 1],
-            data[cursor + 2],
-            data[cursor + 3],
-        ]) as usize;
-        let box_type = [
-            data[cursor + 4],
-            data[cursor + 5],
-            data[cursor + 6],
-            data[cursor + 7],
-        ];
-
+    while let (Some(raw_size), Some(box_type)) = (be_u32(data, cursor), array(data, cursor + 4)) {
+        let raw_size = raw_size as usize;
         let box_size = if raw_size == 0 {
             data.len() - cursor
         } else if raw_size < 8 || cursor + raw_size > data.len() {
@@ -68,46 +57,45 @@ pub fn decrypt_apple_fmp4_stream(
     let boxes = scan_mp4_boxes(stream);
     let mut decrypted_samples = 0usize;
     let mut idx = 0usize;
-    while idx < boxes.len() {
-        if &boxes[idx].box_type == b"moof"
-            && idx + 1 < boxes.len()
-            && &boxes[idx + 1].box_type == b"mdat"
-        {
-            let moof_slice = &stream[boxes[idx].offset..boxes[idx].offset + boxes[idx].size];
-            let (_desc_index, sizes, ivs, all_subs) = parse_moof_cenc_meta(moof_slice);
-            let key = track_key;
-            let mdat_start = boxes[idx + 1].payload_offset;
-            let mdat_end = boxes[idx + 1].offset + boxes[idx + 1].size;
-            if mdat_start < mdat_end && mdat_end <= stream.len() {
-                let mdat = &mut stream[mdat_start..mdat_end];
-                let mut pos = 0usize;
-                for (s_idx, &sz) in sizes.iter().enumerate() {
-                    if sz == 0 || pos + sz > mdat.len() {
-                        break;
-                    }
-                    let sample_start = pos;
-                    let iv = ivs.get(s_idx).copied().unwrap_or([0u8; 16]);
-                    let mut cipher = Aes128Ctr::new(key.into(), (&iv).into());
-                    if let Some(subs) = all_subs.get(s_idx).filter(|s| !s.is_empty()) {
-                        let mut sub_pos = sample_start;
-                        for &(clear, prot) in subs {
-                            sub_pos += clear as usize;
-                            let p = prot as usize;
-                            if sub_pos + p <= mdat.len() {
-                                cipher.apply_keystream(&mut mdat[sub_pos..sub_pos + p]);
-                                sub_pos += p;
-                            }
-                        }
-                    } else {
-                        cipher.apply_keystream(&mut mdat[sample_start..sample_start + sz]);
-                    }
-                    pos = sample_start + sz;
-                    decrypted_samples += 1;
-                }
-            }
-            idx += 2;
-        } else {
+    while let Some(moof) = boxes.get(idx) {
+        let Some(mdat_box) = boxes
+            .get(idx + 1)
+            .filter(|m| &moof.box_type == b"moof" && &m.box_type == b"mdat")
+        else {
             idx += 1;
+            continue;
+        };
+        idx += 2;
+        let Some(moof_slice) = stream.get(moof.offset..moof.offset + moof.size) else {
+            continue;
+        };
+        let (_desc_index, sizes, ivs, all_subs) = parse_moof_cenc_meta(moof_slice);
+        let Some(mdat) = stream.get_mut(mdat_box.payload_offset..mdat_box.offset + mdat_box.size)
+        else {
+            continue;
+        };
+        let mut pos = 0usize;
+        for (s_idx, &sz) in sizes.iter().enumerate() {
+            if sz == 0 || pos + sz > mdat.len() {
+                break;
+            }
+            let iv = ivs.get(s_idx).copied().unwrap_or([0u8; 16]);
+            let mut cipher = Aes128Ctr::new(track_key.into(), (&iv).into());
+            if let Some(subs) = all_subs.get(s_idx).filter(|s| !s.is_empty()) {
+                let mut sub_pos = pos;
+                for &(clear, prot) in subs {
+                    sub_pos += clear as usize;
+                    let p = prot as usize;
+                    if let Some(protected) = mdat.get_mut(sub_pos..sub_pos + p) {
+                        cipher.apply_keystream(protected);
+                        sub_pos += p;
+                    }
+                }
+            } else if let Some(sample) = mdat.get_mut(pos..pos + sz) {
+                cipher.apply_keystream(sample);
+            }
+            pos += sz;
+            decrypted_samples += 1;
         }
     }
     strip_enca_protection_atoms(stream);
@@ -118,6 +106,11 @@ pub fn decrypt_apple_fmp4_stream(
 /// subsample (clear, encrypted) byte ranges) of one `moof` box.
 type CencMeta = (u32, Vec<usize>, Vec<[u8; 16]>, Vec<Vec<(u16, u32)>>);
 
+/// The 24 flag bits of a full box (after its version byte).
+fn box_flags(payload: &[u8]) -> u32 {
+    be_u32(payload, 0).unwrap_or(0) & 0x00FF_FFFF
+}
+
 fn parse_moof_cenc_meta(moof: &[u8]) -> CencMeta {
     let mut desc_index = 2u32;
     let mut default_size = 0usize;
@@ -125,102 +118,93 @@ fn parse_moof_cenc_meta(moof: &[u8]) -> CencMeta {
     let mut raw_senc: Option<&[u8]> = None;
 
     for b in scan_mp4_boxes(moof.get(8..).unwrap_or(&[])) {
-        if &b.box_type == b"traf" {
-            let traf = &moof[8 + b.offset..8 + b.offset + b.size];
-            for tb in scan_mp4_boxes(traf.get(8..).unwrap_or(&[])) {
-                let payload = &traf[8 + tb.payload_offset..8 + tb.offset + tb.size];
-                if &tb.box_type == b"tfhd" && payload.len() >= 8 {
-                    let flags = u32::from_be_bytes([0, payload[1], payload[2], payload[3]]);
-                    let mut off = 8usize;
-                    if flags & 0x01 != 0 {
-                        off += 8;
-                    }
-                    if flags & 0x02 != 0 && off + 4 <= payload.len() {
-                        desc_index = u32::from_be_bytes(
-                            payload[off..off + 4].try_into().unwrap_or([0, 0, 0, 2]),
-                        );
-                        off += 4;
-                    }
-                    if flags & 0x08 != 0 {
-                        off += 4;
-                    }
-                    if flags & 0x10 != 0 && off + 4 <= payload.len() {
-                        default_size =
-                            u32::from_be_bytes(payload[off..off + 4].try_into().unwrap_or([0; 4]))
-                                as usize;
-                    }
-                } else if &tb.box_type == b"trun" && payload.len() >= 8 {
-                    let flags = u32::from_be_bytes([0, payload[1], payload[2], payload[3]]);
-                    let count =
-                        u32::from_be_bytes(payload[4..8].try_into().unwrap_or([0; 4])) as usize;
-                    let mut off = 8usize;
-                    if flags & 0x01 != 0 {
-                        off += 4;
-                    }
-                    if flags & 0x04 != 0 {
-                        off += 4;
-                    }
-                    for _ in 0..count.min(4096) {
-                        if flags & 0x100 != 0 {
-                            off += 4;
-                        }
-                        let sz = if flags & 0x200 != 0 && off + 4 <= payload.len() {
-                            let v = u32::from_be_bytes(
-                                payload[off..off + 4].try_into().unwrap_or([0; 4]),
-                            ) as usize;
-                            off += 4;
-                            v
-                        } else {
-                            default_size
-                        };
-                        if flags & 0x400 != 0 {
-                            off += 4;
-                        }
-                        if flags & 0x800 != 0 {
-                            off += 4;
-                        }
-                        sizes.push(sz);
-                    }
-                } else if &tb.box_type == b"senc" {
-                    raw_senc = Some(payload);
+        if &b.box_type != b"traf" {
+            continue;
+        }
+        let Some(traf) = moof.get(8 + b.offset..8 + b.offset + b.size) else {
+            continue;
+        };
+        for tb in scan_mp4_boxes(traf.get(8..).unwrap_or(&[])) {
+            let Some(payload) = traf.get(8 + tb.payload_offset..8 + tb.offset + tb.size) else {
+                continue;
+            };
+            if &tb.box_type == b"tfhd" && payload.len() >= 8 {
+                let flags = box_flags(payload);
+                let mut off = 8usize;
+                if flags & 0x01 != 0 {
+                    off += 8;
                 }
+                if flags & 0x02 != 0
+                    && let Some(v) = be_u32(payload, off)
+                {
+                    desc_index = v;
+                    off += 4;
+                }
+                if flags & 0x08 != 0 {
+                    off += 4;
+                }
+                if flags & 0x10 != 0
+                    && let Some(v) = be_u32(payload, off)
+                {
+                    default_size = v as usize;
+                }
+            } else if &tb.box_type == b"trun" && payload.len() >= 8 {
+                let flags = box_flags(payload);
+                let count = be_u32(payload, 4).unwrap_or(0) as usize;
+                let mut off = 8usize;
+                if flags & 0x01 != 0 {
+                    off += 4;
+                }
+                if flags & 0x04 != 0 {
+                    off += 4;
+                }
+                for _ in 0..count.min(4096) {
+                    if flags & 0x100 != 0 {
+                        off += 4;
+                    }
+                    let sz = match be_u32(payload, off).filter(|_| flags & 0x200 != 0) {
+                        Some(v) => {
+                            off += 4;
+                            v as usize
+                        }
+                        None => default_size,
+                    };
+                    if flags & 0x400 != 0 {
+                        off += 4;
+                    }
+                    if flags & 0x800 != 0 {
+                        off += 4;
+                    }
+                    sizes.push(sz);
+                }
+            } else if &tb.box_type == b"senc" {
+                raw_senc = Some(payload);
             }
         }
     }
     let mut ivs = Vec::with_capacity(sizes.len());
     let mut all_subs = Vec::with_capacity(sizes.len());
     if let Some(senc) = raw_senc
-        && senc.len() >= 8
+        && let Some(body) = senc.get(8..)
     {
-        let flags = u32::from_be_bytes([0, senc[1], senc[2], senc[3]]);
-        let has_sub = (flags & 0x02) != 0;
-        let body = &senc[8..];
+        let has_sub = (box_flags(senc) & 0x02) != 0;
         let mut off = 0usize;
         for _ in 0..sizes.len() {
-            if off + 8 > body.len() {
+            let Some(iv8) = array::<8>(body, off) else {
                 break;
-            }
-            let mut iv = [0u8; 16];
-            iv[..8].copy_from_slice(&body[off..off + 8]);
-            ivs.push(iv);
+            };
+            // An 8-byte IV fills the first half of the 16-byte counter block.
+            ivs.push((u128::from(u64::from_be_bytes(iv8)) << 64).to_be_bytes());
             off += 8;
             let mut subs = Vec::new();
-            if has_sub && off + 2 <= body.len() {
-                let sub_cnt = u16::from_be_bytes([body[off], body[off + 1]]) as usize;
+            if has_sub && let Some(sub_cnt) = be_u16(body, off) {
                 off += 2;
                 for _ in 0..sub_cnt {
-                    if off + 6 > body.len() {
+                    let (Some(clear), Some(prot)) = (be_u16(body, off), be_u32(body, off + 2))
+                    else {
                         break;
-                    }
-                    subs.push((
-                        u16::from_be_bytes([body[off], body[off + 1]]),
-                        u32::from_be_bytes([
-                            body[off + 2],
-                            body[off + 3],
-                            body[off + 4],
-                            body[off + 5],
-                        ]),
-                    ));
+                    };
+                    subs.push((clear, prot));
                     off += 6;
                 }
             }
@@ -245,12 +229,10 @@ pub fn decrypt_fmp4_segment_in_place(
     for box_header in &boxes {
         if &box_header.box_type == b"mdat" {
             let end = box_header.offset + box_header.size;
-            if box_header.payload_offset < end && end <= segment.len() {
-                decryptor.decrypt_sample_in_place(
-                    &mut segment[box_header.payload_offset..end],
-                    1,
-                    0,
-                )?;
+            if box_header.payload_offset < end
+                && let Some(mdat) = segment.get_mut(box_header.payload_offset..end)
+            {
+                decryptor.decrypt_sample_in_place(mdat, 1, 0)?;
                 decrypted_mdat_count += 1;
             }
         }
@@ -268,10 +250,13 @@ pub fn strip_enca_protection_atoms(buffer: &mut [u8]) {
         return;
     }
     for i in 0..limit.saturating_sub(4) {
-        if &buffer[i..i + 4] == b"enca" {
-            buffer[i..i + 4].copy_from_slice(b"mp4a");
-        } else if &buffer[i..i + 4] == b"sinf" || &buffer[i..i + 4] == b"senc" {
-            buffer[i..i + 4].copy_from_slice(b"free");
+        let Some(tag) = buffer.get_mut(i..i + 4) else {
+            break;
+        };
+        if *tag == *b"enca" {
+            tag.copy_from_slice(b"mp4a");
+        } else if *tag == *b"sinf" || *tag == *b"senc" {
+            tag.copy_from_slice(b"free");
         }
     }
 }

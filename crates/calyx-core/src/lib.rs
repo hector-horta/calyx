@@ -14,6 +14,8 @@ pub mod audio_cache;
 pub mod auth;
 /// Pluggable Service Facade contract and native backend providers.
 pub mod backend;
+/// Bounds-checked big- and little-endian reads from untrusted bytes.
+mod be_bytes;
 /// The login browser picked with `calyx -u <browser>`.
 pub mod browser_choice;
 /// Multi-browser dynamic discovery (Chromium & Firefox/Gecko).

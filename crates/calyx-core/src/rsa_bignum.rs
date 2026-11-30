@@ -22,22 +22,25 @@ pub(crate) fn rsa2048_modpow(
 
 fn bytes_to_limbs(be: &[u8; 256]) -> [u64; 32] {
     let mut limbs = [0u64; 32];
-    for (i, limb) in limbs.iter_mut().enumerate() {
-        let idx = 256 - (i + 1) * 8;
-        *limb = u64::from_be_bytes(be[idx..idx + 8].try_into().unwrap_or([0; 8]));
+    // Limb 0 is the last 8 bytes: chunks taken from the end.
+    for (limb, bytes) in limbs.iter_mut().zip(be.rchunks_exact(8)) {
+        *limb = u64::from_be_bytes(bytes.try_into().unwrap_or([0; 8]));
     }
     limbs
 }
 
 fn limbs_to_bytes(limbs: &[u64; 32]) -> [u8; 256] {
     let mut out = [0u8; 256];
-    for (i, limb) in limbs.iter().enumerate() {
-        let idx = 256 - (i + 1) * 8;
-        out[idx..idx + 8].copy_from_slice(&limb.to_be_bytes());
+    for (limb, bytes) in limbs.iter().zip(out.rchunks_exact_mut(8)) {
+        bytes.copy_from_slice(&limb.to_be_bytes());
     }
     out
 }
 
+#[expect(
+    clippy::indexing_slicing,
+    reason = "schoolbook product: i, j < 32 index 32 limbs and a 64-limb product"
+)]
 fn mul_mod(a: &[u64; 32], b: &[u64; 32], m: &[u64; 32]) -> [u64; 32] {
     let mut prod = [0u64; 64];
     for i in 0..32 {
@@ -65,11 +68,11 @@ fn mul_mod(a: &[u64; 32], b: &[u64; 32], m: &[u64; 32]) -> [u64; 32] {
 }
 
 fn cmp_limbs(a: &[u64; 32], b: &[u64; 32]) -> i8 {
-    for i in (0..32).rev() {
-        if a[i] > b[i] {
-            return 1;
-        } else if a[i] < b[i] {
-            return -1;
+    for (x, y) in a.iter().zip(b).rev() {
+        match x.cmp(y) {
+            std::cmp::Ordering::Greater => return 1,
+            std::cmp::Ordering::Less => return -1,
+            std::cmp::Ordering::Equal => {}
         }
     }
     0
@@ -77,10 +80,10 @@ fn cmp_limbs(a: &[u64; 32], b: &[u64; 32]) -> i8 {
 
 fn sub_assign_limbs(a: &mut [u64; 32], b: &[u64; 32]) {
     let mut borrow = 0u64;
-    for i in 0..32 {
-        let (d1, b1) = a[i].overflowing_sub(b[i]);
+    for (x, y) in a.iter_mut().zip(b) {
+        let (d1, b1) = x.overflowing_sub(*y);
         let (d2, b2) = d1.overflowing_sub(borrow);
-        a[i] = d2;
+        *x = d2;
         borrow = (b1 as u64) + (b2 as u64);
     }
 }
