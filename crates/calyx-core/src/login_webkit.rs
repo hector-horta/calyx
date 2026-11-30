@@ -1,69 +1,63 @@
+use crate::be_bytes::{array, be_u32, le_u32};
 use std::path::PathBuf;
 
 pub fn parse_binary_cookies(data: &[u8]) -> Option<String> {
-    if data.len() < 8 || &data[0..4] != b"cook" {
+    if array(data, 0) != Some(*b"cook") {
         return None;
     }
 
-    let num_pages = u32::from_be_bytes(data[4..8].try_into().ok()?) as usize;
-    let mut page_sizes = Vec::with_capacity(num_pages);
+    let num_pages = be_u32(data, 4)? as usize;
+    // Every page size takes 4 bytes: a count beyond that is a corrupt file.
+    let mut page_sizes = Vec::with_capacity(num_pages.min(data.len() / 4));
     let mut pos = 8;
 
     for _ in 0..num_pages {
-        if pos + 4 > data.len() {
-            return None;
-        }
-        page_sizes.push(u32::from_be_bytes(data[pos..pos + 4].try_into().ok()?) as usize);
+        page_sizes.push(be_u32(data, pos)? as usize);
         pos += 4;
     }
 
     for page_size in page_sizes {
-        if pos + page_size > data.len() {
+        let Some(page) = data.get(pos..pos + page_size) else {
             break;
-        }
-        let page = &data[pos..pos + page_size];
+        };
         pos += page_size;
 
-        if page.len() < 8 || page[0..4] != [0x00, 0x00, 0x01, 0x00] {
+        if page.len() < 8 || array(page, 0) != Some([0x00, 0x00, 0x01, 0x00]) {
             continue;
         }
 
-        let num_cookies = u32::from_le_bytes(page[4..8].try_into().ok()?) as usize;
-        let mut cookie_offsets = Vec::with_capacity(num_cookies);
+        let num_cookies = le_u32(page, 4)? as usize;
+        let mut cookie_offsets = Vec::with_capacity(num_cookies.min(page.len() / 4));
         let mut cpos = 8;
 
         for _ in 0..num_cookies {
-            if cpos + 4 > page.len() {
+            let Some(offset) = le_u32(page, cpos) else {
                 break;
-            }
-            cookie_offsets.push(u32::from_le_bytes(page[cpos..cpos + 4].try_into().ok()?) as usize);
+            };
+            cookie_offsets.push(offset as usize);
             cpos += 4;
         }
 
         for offset in cookie_offsets {
-            if offset + 32 > page.len() {
+            let Some(cookie) = page.get(offset..).filter(|c| c.len() >= 32) else {
                 continue;
-            }
-            let cookie = &page[offset..];
-            let size = u32::from_le_bytes(cookie[0..4].try_into().unwrap_or_default()) as usize;
+            };
+            let size = le_u32(cookie, 0).unwrap_or_default() as usize;
             if size > cookie.len() || size < 32 {
                 continue;
             }
 
-            let url_off =
-                u32::from_le_bytes(cookie[16..20].try_into().unwrap_or_default()) as usize;
-            let name_off =
-                u32::from_le_bytes(cookie[20..24].try_into().unwrap_or_default()) as usize;
-            let val_off =
-                u32::from_le_bytes(cookie[28..32].try_into().unwrap_or_default()) as usize;
+            let url_off = le_u32(cookie, 16).unwrap_or_default() as usize;
+            let name_off = le_u32(cookie, 20).unwrap_or_default() as usize;
+            let val_off = le_u32(cookie, 28).unwrap_or_default() as usize;
 
             let read_str = |start: usize| -> Option<&str> {
                 if start >= size {
                     return None;
                 }
-                let slice = &cookie[start..size];
-                let null_pos = slice.iter().position(|&b| b == 0).unwrap_or(slice.len());
-                std::str::from_utf8(&slice[..null_pos]).ok()
+                let slice = cookie.get(start..size)?;
+                // Up to the first NUL; `split` always yields one piece.
+                std::str::from_utf8(slice.split(|&b| b == 0).next().unwrap_or(slice)).ok()
             };
 
             let name = read_str(name_off).unwrap_or("");

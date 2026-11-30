@@ -7,10 +7,10 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Paragraph};
 
 pub fn render_help(frame: &mut Frame<'_>, area: Rect, app: &TuiApp, nav_line: Line<'static>) {
-    let cols = Layout::default()
+    let [shortcuts_area, auth_area] = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
-        .split(area);
+        .areas(area);
 
     let is_es = app.language == Language::Es;
     let shortcuts_content = if is_es {
@@ -194,7 +194,7 @@ pub fn render_help(frame: &mut Frame<'_>, area: Rect, app: &TuiApp, nav_line: Li
 
     frame.render_widget(
         Paragraph::new(shortcuts_content).block(shortcuts_block),
-        cols[0],
+        shortcuts_area,
     );
-    frame.render_widget(Paragraph::new(auth_content).block(auth_block), cols[1]);
+    frame.render_widget(Paragraph::new(auth_content).block(auth_block), auth_area);
 }

@@ -45,7 +45,7 @@ pub fn hint_bar_fit(
 ) -> Line<'static> {
     let mut count = items.len();
     loop {
-        let line = hint_bar(&items[..count]);
+        let line = hint_bar(items.get(..count).unwrap_or(items));
         if count <= 1 || line.width() <= max_width {
             return line;
         }

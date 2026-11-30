@@ -14,16 +14,16 @@ pub fn parse_ttml_time(s: &str) -> Option<u64> {
     if s.contains(':') {
         let parts: Vec<&str> = s.split(':').collect();
 
-        match parts.len() {
-            2 => {
-                let m: f64 = parts[0].parse().ok()?;
-                let sec: f64 = parts[1].parse().ok()?;
+        match parts.as_slice() {
+            [m, sec] => {
+                let m: f64 = m.parse().ok()?;
+                let sec: f64 = sec.parse().ok()?;
                 Some(((m * 60.0 + sec) * 1000.0) as u64)
             }
-            3 => {
-                let h: f64 = parts[0].parse().ok()?;
-                let m: f64 = parts[1].parse().ok()?;
-                let sec: f64 = parts[2].parse().ok()?;
+            [h, m, sec] => {
+                let h: f64 = h.parse().ok()?;
+                let m: f64 = m.parse().ok()?;
+                let sec: f64 = sec.parse().ok()?;
                 Some(((h * 3600.0 + m * 60.0 + sec) * 1000.0) as u64)
             }
             _ => None,

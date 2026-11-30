@@ -1,3 +1,4 @@
+use crate::be_bytes::{array, be_u16};
 use crate::error::{CalyxError, CalyxResult};
 use crate::wv_crypto::{
     aes128_cmac, decrypt_aes128_cbc_key, parse_rsa2048_der, rsa_oaep_sha1_decrypt,
@@ -41,15 +42,14 @@ impl PsshBox {
                 key_ids: vec![kid],
             });
         }
-        if decoded.len() < 32 || &decoded[4..8] != b"pssh" {
+        if decoded.len() < 32 || decoded.get(4..8) != Some(b"pssh".as_slice()) {
             return Err(CalyxError::Drm(
                 "Invalid PSSH box header signature".to_string(),
             ));
         }
-        let wv_pssh_data = if decoded.len() > 32 {
-            decoded[32..].to_vec()
-        } else {
-            decoded.clone()
+        let wv_pssh_data = match decoded.get(32..) {
+            Some(data) if !data.is_empty() => data.to_vec(),
+            _ => decoded.clone(),
         };
         Ok(Self {
             raw_bytes: decoded,
@@ -77,39 +77,42 @@ impl WidevineDeviceL3 {
     }
 
     pub fn from_wvd_bytes(data: &[u8]) -> CalyxResult<Self> {
-        if data.len() < 12 || &data[0..3] != b"WVD" {
-            return Err(CalyxError::Drm(
-                "Invalid .wvd magic bytes (expected 'WVD')".to_string(),
-            ));
+        let bad_magic = || CalyxError::Drm("Invalid .wvd magic bytes (expected 'WVD')".to_string());
+        if data.len() < 12 || !data.starts_with(b"WVD") {
+            return Err(bad_magic());
         }
-        if data[3] == 2 && data.len() >= 600 {
-            let security_level = data[5];
-            let priv_len = u16::from_be_bytes([data[7], data[8]]) as usize;
-            if 11 + priv_len > data.len() {
+        // v2: version 2 at byte 3, the level at 5, then a length-prefixed
+        // private key and a length-prefixed client id.
+        if let [_, _, _, 2, _, security_level, _, hi, lo, rest @ ..] = data
+            && data.len() >= 600
+        {
+            let priv_len = u16::from_be_bytes([*hi, *lo]) as usize;
+            let (Some(priv_der), Some(cid_len)) = (rest.get(..priv_len), be_u16(rest, priv_len))
+            else {
                 return Err(CalyxError::Drm("Truncated WVD v2 private key".to_string()));
-            }
-            let priv_der = &data[9..9 + priv_len];
-            let cid_len = u16::from_be_bytes([data[9 + priv_len], data[10 + priv_len]]) as usize;
-            if 11 + priv_len + cid_len > data.len() {
-                return Err(CalyxError::Drm(
-                    "Truncated WVD v2 client_id_blob".to_string(),
-                ));
-            }
-            let client_id_blob = data[11 + priv_len..11 + priv_len + cid_len].to_vec();
+            };
+            let cid_start = priv_len + 2;
+            let client_id_blob = rest
+                .get(cid_start..cid_start + cid_len as usize)
+                .ok_or_else(|| CalyxError::Drm("Truncated WVD v2 client_id_blob".to_string()))?
+                .to_vec();
             let (n, d) = parse_rsa2048_der(priv_der)?;
             return Ok(Self {
                 system_id: 4464,
-                security_level,
+                security_level: *security_level,
                 client_id_blob,
                 rsa_n: Some(n),
                 rsa_d: Some(d),
             });
         }
-        let system_id = u32::from_be_bytes([data[4], data[5], data[6], data[7]]);
+        // v1: the system id at 4..8, the level at 8, the client id after it.
+        let [_, _, _, _, s0, s1, s2, s3, security_level, client_id @ ..] = data else {
+            return Err(bad_magic());
+        };
         Ok(Self {
-            system_id,
-            security_level: data[8],
-            client_id_blob: data[9..].to_vec(),
+            system_id: u32::from_be_bytes([*s0, *s1, *s2, *s3]),
+            security_level: *security_level,
+            client_id_blob: client_id.to_vec(),
             rsa_n: None,
             rsa_d: None,
         })
@@ -161,14 +164,11 @@ impl WidevineDeviceL3 {
         let raw = BASE64
             .decode(license_b64.trim())
             .map_err(|e| CalyxError::Drm(format!("Invalid license Base64: {e}")))?;
-        if raw.len() < 32 {
+        let (Some(key), Some(iv)) = (array(&raw, 0), array(&raw, 16)) else {
             return Err(CalyxError::Drm(
                 "Widevine license payload too short".to_string(),
             ));
-        }
-        let (mut key, mut iv) = ([0u8; 16], [0u8; 16]);
-        key.copy_from_slice(&raw[0..16]);
-        iv.copy_from_slice(&raw[16..32]);
+        };
         Ok(CbcsDecryptor::new(key, iv))
     }
 
@@ -181,12 +181,8 @@ impl WidevineDeviceL3 {
             .decode(license_b64.trim())
             .map_err(|e| CalyxError::Drm(format!("Invalid license Base64: {e}")))?;
         let (Some(n), Some(d)) = (&self.rsa_n, &self.rsa_d) else {
-            let mut fallback = [0u8; 16];
-            if raw.len() >= 16 {
-                fallback.copy_from_slice(&raw[..16]);
-                return Ok(fallback);
-            }
-            return Err(CalyxError::Drm("Missing RSA key in WVD".to_string()));
+            return array(&raw, 0)
+                .ok_or_else(|| CalyxError::Drm("Missing RSA key in WVD".to_string()));
         };
         let lic_msg = find_proto_bytes(&raw, 2)
             .ok_or_else(|| CalyxError::Drm("SignedMessage missing msg".to_string()))?;
@@ -197,13 +193,8 @@ impl WidevineDeviceL3 {
             .try_into()
             .map_err(|_| CalyxError::Drm("session_key != 256 bytes".to_string()))?;
         let session_key_vec = rsa_oaep_sha1_decrypt(&ct_arr, d, n)?;
-        if session_key_vec.len() < 16 {
-            return Err(CalyxError::Drm(
-                "Decrypted session_key < 16 bytes".to_string(),
-            ));
-        }
-        let mut session_key = [0u8; 16];
-        session_key.copy_from_slice(&session_key_vec[..16]);
+        let session_key: [u8; 16] = array(&session_key_vec, 0)
+            .ok_or_else(|| CalyxError::Drm("Decrypted session_key < 16 bytes".to_string()))?;
         let mut cmac_input = Vec::with_capacity(lic_req_bytes.len() + 16);
         cmac_input.extend_from_slice(b"\x01ENCRYPTION\x00");
         cmac_input.extend_from_slice(lic_req_bytes);
@@ -215,10 +206,8 @@ impl WidevineDeviceL3 {
                     find_proto_bytes(&container, 2),
                     find_proto_bytes(&container, 3),
                 )
-                && iv_b.len() >= 16
+                && let Some(iv) = array(&iv_b, 0)
             {
-                let mut iv = [0u8; 16];
-                iv.copy_from_slice(&iv_b[..16]);
                 return decrypt_aes128_cbc_key(&enc_key, &iv, &key_ct);
             }
         }
@@ -249,12 +238,9 @@ impl CbcsDecryptor {
         }
         let mut cipher = Aes128CbcDec::new(&self.content_key.into(), &self.iv.into());
         let pattern_len = (crypt_byte_block + skip_byte_block).max(1);
-        for block_idx in 0..(sample.len() / 16) {
+        for (block_idx, block) in sample.as_chunks_mut::<16>().0.iter_mut().enumerate() {
             if skip_byte_block == 0 || (block_idx % pattern_len) < crypt_byte_block {
-                let start = block_idx * 16;
-                cipher.decrypt_block_mut(GenericArray::from_mut_slice(
-                    &mut sample[start..start + 16],
-                ));
+                cipher.decrypt_block_mut(GenericArray::from_mut_slice(block));
             }
         }
         Ok(())

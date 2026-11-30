@@ -46,7 +46,9 @@ fn transliterate_korean(text: &str) -> String {
             if let Some(jungsung) = JUNGSUNG.get(jungsung_idx) {
                 result.push_str(jungsung);
             }
-            result.push_str(JONGSUNG[jongsung_idx]);
+            if let Some(jongsung) = JONGSUNG.get(jongsung_idx) {
+                result.push_str(jongsung);
+            }
         } else {
             result.push(c);
         }

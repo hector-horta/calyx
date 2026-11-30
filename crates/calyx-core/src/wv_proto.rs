@@ -23,8 +23,8 @@ pub(crate) fn push_proto_bytes(out: &mut Vec<u8>, field: u32, bytes: &[u8]) {
 fn read_varint(buf: &[u8], mut pos: usize) -> Option<(u64, usize)> {
     let mut val = 0u64;
     let mut shift = 0u32;
-    while pos < buf.len() && shift < 64 {
-        let b = buf[pos];
+    while shift < 64 {
+        let &b = buf.get(pos)?;
         pos += 1;
         val |= ((b & 0x7F) as u64) << shift;
         if (b & 0x80) == 0 {
@@ -58,11 +58,11 @@ pub(crate) fn find_all_proto_bytes(buf: &[u8], target_field: u32) -> Vec<Vec<u8>
                     break;
                 };
                 let end = p2.saturating_add(len as usize);
-                if end > buf.len() {
+                let Some(bytes) = buf.get(p2..end) else {
                     break;
-                }
+                };
                 if field == target_field {
-                    out.push(buf[p2..end].to_vec());
+                    out.push(bytes.to_vec());
                 }
                 pos = end;
             }

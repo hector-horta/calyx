@@ -88,11 +88,16 @@ impl TerminalCoverArt {
 
     pub fn to_lines(&self) -> Vec<Line<'static>> {
         let mut lines = Vec::with_capacity(ART_HEIGHT_PIXELS / 2);
-        for y in (0..ART_HEIGHT_PIXELS).step_by(2) {
+        // Two pixel rows per text line: the top one is the glyph, the bottom one its background.
+        for [top_row, bottom_row] in self
+            .grid
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .take(ART_HEIGHT_PIXELS / 2)
+        {
             let mut spans = Vec::with_capacity(ART_WIDTH);
-            for x in 0..ART_WIDTH {
-                let top = self.grid[y][x];
-                let bottom = self.grid[y + 1][x];
+            for (top, bottom) in top_row.iter().zip(bottom_row).take(ART_WIDTH) {
                 spans.push(Span::styled(
                     "▀",
                     Style::default()

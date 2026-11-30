@@ -11,7 +11,8 @@ const BLANK: &str = " ";
 pub type Caching = Option<(String, Instant)>;
 
 fn frame_at(elapsed_ms: u128) -> &'static str {
-    FRAMES[(elapsed_ms / FRAME_MS) as usize % FRAMES.len()]
+    let frame = (elapsed_ms / FRAME_MS) as usize % FRAMES.len();
+    FRAMES.get(frame).copied().unwrap_or(BLANK)
 }
 
 /// Current frame of a spinner started at `since` (also used by the status line).

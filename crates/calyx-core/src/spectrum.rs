@@ -33,17 +33,17 @@ fn raw_energies(pcm: &[i16], channels: u16, sample_rate: u32) -> Vec<[u32; SPECT
         let mut row = [0u32; SPECTRUM_BANDS];
         let sub_len = (mono.len() / SPECTRUM_BANDS).max(1);
 
-        for (b, sub) in mono.chunks(sub_len).take(SPECTRUM_BANDS).enumerate() {
-            if sub.is_empty() {
-                row[b] = 0;
+        for (b, (slot, sub)) in row.iter_mut().zip(mono.chunks(sub_len)).enumerate() {
+            let Some(&first) = sub.first() else {
+                *slot = 0;
                 continue;
-            }
+            };
 
             let b32 = (b * 32 / SPECTRUM_BANDS) as u64;
             let step = (32 - b32 as usize).clamp(1, 16);
             let mut sum = 0u64;
             let mut diff = 0u64;
-            let mut last = sub[0];
+            let mut last = first;
 
             for &s in sub.iter().step_by(step) {
                 sum += s.unsigned_abs() as u64;
@@ -52,7 +52,7 @@ fn raw_energies(pcm: &[i16], channels: u16, sample_rate: u32) -> Vec<[u32; SPECT
             }
 
             let n = (sub.len() / step).max(1) as u64;
-            row[b] = (((sum / n) * (32 - b32) + (diff / n) * (b32 + 6)) / 24) as u32;
+            *slot = (((sum / n) * (32 - b32) + (diff / n) * (b32 + 6)) / 24) as u32;
         }
 
         out.push(row);
@@ -66,7 +66,7 @@ fn band_references(raw: &[[u32; SPECTRUM_BANDS]]) -> [f32; SPECTRUM_BANDS] {
     let mut v: Vec<u32> = Vec::with_capacity(raw.len());
     for (b, slot) in refs.iter_mut().enumerate() {
         v.clear();
-        v.extend(raw.iter().map(|r| r[b]));
+        v.extend(raw.iter().filter_map(|r| r.get(b).copied()));
         if v.is_empty() {
             continue;
         }
@@ -100,8 +100,9 @@ pub fn compute_spectrum_frames(pcm: &[i16], channels: u16, sample_rate: u32) -> 
     raw.iter()
         .map(|r| {
             let mut row: SpectrumFrame = [0u8; SPECTRUM_BANDS];
-            for b in 0..SPECTRUM_BANDS {
-                row[b] = level_db(r[b], refs[b]).max(prev[b].saturating_sub(FALL_PER_FRAME));
+            let bands = row.iter_mut().zip(r).zip(&refs).zip(&prev);
+            for (((slot, &energy), &reference), &before) in bands {
+                *slot = level_db(energy, reference).max(before.saturating_sub(FALL_PER_FRAME));
             }
             prev = row;
             row

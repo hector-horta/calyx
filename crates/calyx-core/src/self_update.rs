@@ -148,12 +148,11 @@ pub fn remove_old_binary() {
 /// Otherwise returns `None`.
 fn expected_sha256(sums: &str, asset: &str) -> Option<String> {
     for line in sums.lines() {
-        let parts: Vec<&str> = line.split_whitespace().collect();
-        if parts.len() < 2 {
+        let mut parts = line.split_whitespace();
+        let (Some(hash), Some(name)) = (parts.next(), parts.next()) else {
             continue;
         };
-        let hash = parts[0];
-        let name = parts[1].trim_start_matches('*');
+        let name = name.trim_start_matches('*');
         if name == asset && hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit()) {
             return Some(hash.to_ascii_lowercase());
         }

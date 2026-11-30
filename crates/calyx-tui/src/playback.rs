@@ -102,10 +102,11 @@ impl TuiApp {
         }
         self.queue.clear();
         let start = self.selected_index.min(self.tracks.len() - 1);
-        for t in self.tracks[start..]
-            .iter()
-            .chain(self.tracks[..start].iter())
-        {
+        // From the selected track to the end, then wrap around to the start.
+        let Some((before, from_selected)) = self.tracks.split_at_checked(start) else {
+            return;
+        };
+        for t in from_selected.iter().chain(before) {
             self.queue.enqueue_back(t.clone());
         }
         self.say(Msg::PlayingList);

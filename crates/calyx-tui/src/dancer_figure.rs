@@ -77,12 +77,13 @@ pub fn pose_lines(pose: usize) -> Vec<String> {
             *cell = true;
         }
     }
-    grid.chunks(2)
-        .map(|pair| {
-            let top = &pair[0];
-            let bottom = &pair[1];
-            (0..WIDTH)
-                .map(|x| match (top[x], bottom[x]) {
+    grid.as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[top, bottom]| {
+            top.iter()
+                .zip(bottom)
+                .map(|pixels| match pixels {
                     (true, true) => '█',
                     (true, false) => '▀',
                     (false, true) => '▄',
