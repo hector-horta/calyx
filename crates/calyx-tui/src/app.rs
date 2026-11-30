@@ -64,6 +64,8 @@ pub struct TuiApp {
     pub(crate) bg_tx: tokio::sync::mpsc::UnboundedSender<crate::bg_events::BgEvent>,
     pub(crate) bg_rx: tokio::sync::mpsc::UnboundedReceiver<crate::bg_events::BgEvent>,
     pub(crate) play_task: Option<tokio::task::JoinHandle<()>>,
+    /// The next song, prepared and queued for gapless playback.
+    pub(crate) gapless: crate::gapless::Gapless,
     /// A login window is open; a second one would fight over the CDP port.
     pub(crate) login_in_progress: bool,
     /// Next track being prefetched into the audio cache (spinner in the lists).
@@ -152,6 +154,7 @@ impl TuiApp {
             bg_tx,
             bg_rx,
             play_task: None,
+            gapless: Default::default(),
             login_in_progress: false,
             caching: None,
             picker: None,

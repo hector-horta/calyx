@@ -50,14 +50,14 @@ pub enum BgEvent {
     },
     /// Result of 'f' (album name, outcome).
     AlbumAddedToLibrary(String, Result<(), String>),
-    /// The prefetch of this track id finished (cached, or failed).
-    PrefetchDone(String),
+    /// The next song is prepared (or failed to): see `gapless.rs`.
+    NextReady(Track, crate::gapless::NextAudio, Vec<LyricLine>),
     /// Result of installing release `tag` over the binary ('V' twice).
     UpdateInstalled(&'static str, Result<(), String>),
 }
 
 /// Quality hint shown in the status line for a resolved buffer.
-fn audio_hint(audio: &ResolvedAudio, lang: calyx_core::Language) -> String {
+pub(crate) fn audio_hint(audio: &ResolvedAudio, lang: calyx_core::Language) -> String {
     match audio.source {
         AudioSource::Cache => Msg::HintCache,
         AudioSource::FullStream => Msg::HintFull,
@@ -244,12 +244,7 @@ impl TuiApp {
                 res,
             } => self.on_removed_from_playlist(&playlist_id, &playlist, &song_id, &title, res),
             BgEvent::UpdateInstalled(tag, res) => self.on_update_installed(tag, res),
-            // A newer prefetch may already own the spinner; only clear our own.
-            BgEvent::PrefetchDone(id) => {
-                if self.caching.as_ref().is_some_and(|(c, _)| *c == id) {
-                    self.caching = None;
-                }
-            }
+            BgEvent::NextReady(track, res, lyrics) => self.on_next_ready(track, res, lyrics),
         }
     }
 }

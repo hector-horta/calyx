@@ -98,3 +98,74 @@ fn test_repeat_all_cycle() {
     let t2 = q.next_track(Some(t1)).unwrap();
     assert_eq!(t2.id, "1");
 }
+
+fn queue_of(ids: &[&str]) -> PlaybackQueue {
+    let mut q = PlaybackQueue::new();
+    for id in ids {
+        q.enqueue_back(dummy_track(id));
+    }
+    q
+}
+
+#[test]
+fn plan_next_is_what_the_advance_then_plays() {
+    let mut q = queue_of(&["a", "b", "c"]);
+    let current = dummy_track("x");
+    assert_eq!(q.plan_next(Some(&current)).unwrap().id, "a");
+    assert_eq!(q.next_track(Some(current)).unwrap().id, "a");
+}
+
+#[test]
+fn with_shuffle_the_planned_song_is_the_one_played() {
+    for _ in 0..50 {
+        let mut q = queue_of(&["a", "b", "c", "d", "e"]);
+        q.toggle_shuffle();
+        let current = dummy_track("x");
+        let planned = q.plan_next(Some(&current)).unwrap().id;
+        assert_eq!(q.peek_next().unwrap().id, planned);
+        // Planning again, or queueing more, keeps the pick.
+        q.enqueue_back(dummy_track("f"));
+        assert_eq!(q.plan_next(Some(&current)).unwrap().id, planned);
+        assert_eq!(q.next_track(Some(current)).unwrap().id, planned);
+    }
+}
+
+#[test]
+fn plan_next_honours_repeat_one_and_repeat_all() {
+    let mut q = queue_of(&["a"]);
+    let current = dummy_track("x");
+    q.set_repeat_mode(RepeatMode::One);
+    assert_eq!(q.plan_next(Some(&current)).unwrap().id, "x");
+
+    let mut q = PlaybackQueue::new();
+    q.set_repeat_mode(RepeatMode::All);
+    assert!(
+        q.plan_next(Some(&current)).is_some(),
+        "wraps to the history"
+    );
+    assert!(PlaybackQueue::new().plan_next(Some(&current)).is_none());
+}
+
+#[test]
+fn every_change_bumps_the_version() {
+    let mut q = queue_of(&["a", "b"]);
+    let mut last = q.version();
+    let mut changed = |q: &PlaybackQueue| {
+        let now = q.version();
+        let moved = now != last;
+        last = now;
+        moved
+    };
+    q.enqueue_next(dummy_track("c"));
+    assert!(changed(&q));
+    q.remove(0);
+    assert!(changed(&q));
+    q.toggle_shuffle();
+    assert!(changed(&q));
+    q.toggle_repeat();
+    assert!(changed(&q));
+    q.next_track(None);
+    assert!(changed(&q));
+    q.plan_next(None);
+    assert!(!changed(&q), "planning alone changes nothing");
+}
