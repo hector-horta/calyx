@@ -30,6 +30,7 @@ fn sample() -> Listening {
         shuffle: true,
         repeat: RepeatMode::All,
         queue: vec![track("1"), track("2")],
+        eq: "urbano".to_string(),
     }
 }
 
@@ -69,5 +70,15 @@ fn a_missing_broken_or_foreign_file_is_ignored() {
     future.schema = 99;
     future.save(&path).unwrap();
     assert_eq!(Listening::load(&path), None);
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
+}
+
+#[test]
+fn a_file_from_before_the_equalizer_loads_as_flat() {
+    let path = temp_file("no_eq");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let old = r#"{"schema":1,"volume":0.5,"shuffle":false,"repeat":"Off","queue":[]}"#;
+    std::fs::write(&path, old).unwrap();
+    assert_eq!(Listening::load(&path).unwrap().eq, "flat");
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }

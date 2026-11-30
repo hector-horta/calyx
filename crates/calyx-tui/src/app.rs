@@ -72,6 +72,10 @@ pub struct TuiApp {
     pub(crate) caching: crate::spinner::Caching,
     /// Open 'm' picker (add the selected song to a playlist).
     pub(crate) picker: Option<crate::picker::PlaylistPicker>,
+    /// The 'e' equalizer picker, while open.
+    pub(crate) eq_picker: Option<crate::eq_picker::EqPicker>,
+    /// The equalizer preset everything plays through.
+    pub(crate) eq_preset: &'static calyx_core::eq_presets::Preset,
     /// Background work in progress (spinner and counter in the status line).
     pub(crate) activity: crate::activity::Activity,
     /// List replaced by an album opened with 'o' ('o' again goes back to it).
@@ -158,6 +162,8 @@ impl TuiApp {
             login_in_progress: false,
             caching: None,
             picker: None,
+            eq_picker: None,
+            eq_preset: calyx_core::eq_presets::find("flat"),
             activity: Default::default(),
             album_back: None,
             open_playlist: None,

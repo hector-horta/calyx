@@ -9,7 +9,7 @@ use ratatui::{
     text::Span,
 };
 
-const BAR_GLYPHS: [&str; 9] = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
+pub(crate) const BAR_GLYPHS: [&str; 9] = [" ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
 /// Margin kept free around the bars (2 columns each side, centred): the bars
 /// share their axis with the time and control lines below them.
 pub const SIDE_COLS: u16 = 4;

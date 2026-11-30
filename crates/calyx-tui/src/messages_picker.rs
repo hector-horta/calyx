@@ -1,5 +1,5 @@
-//! Status-line messages about editing playlists: the 'm' picker (add to /
-//! create a playlist) and 'd' inside an opened playlist (remove a song).
+//! Status-line messages of the pickers: 'm' (add to / create a playlist),
+//! 'd' inside an opened playlist (remove a song) and 'e' (equalizer).
 
 use calyx_core::Language;
 
@@ -17,6 +17,8 @@ pub enum PickerMsg<'a> {
     RemoveError { playlist: &'a str, err: &'a str },
     NotEditable(&'a str),
     NoLibraryId(&'a str),
+    PickEq,
+    EqSet(&'a str),
 }
 
 impl<'a> From<PickerMsg<'a>> for crate::messages::Msg<'a> {
@@ -29,6 +31,15 @@ impl PickerMsg<'_> {
     pub fn text(&self, lang: Language) -> String {
         use Language::{En, Es};
         match (self, lang) {
+            (PickerMsg::PickEq, Es) => {
+                "Elige un ecualizador: se escucha al moverte (Enter lo deja, Esc vuelve).".into()
+            }
+            (PickerMsg::PickEq, En) => {
+                "Choose an equalizer: you hear each as you move (Enter keeps it, Esc goes back)."
+                    .into()
+            }
+            (PickerMsg::EqSet(name), Es) => format!("Ecualizador: {name}."),
+            (PickerMsg::EqSet(name), En) => format!("Equalizer: {name}."),
             (PickerMsg::PickPlaylist(title), Es) => {
                 format!("Elige una playlist para '{title}' (Enter agrega, Esc cancela).")
             }

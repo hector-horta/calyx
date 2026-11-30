@@ -1,5 +1,6 @@
 //! The listening session, saved so the next start picks it up: the queue
-//! (the song that was playing goes first), volume, shuffle and repeat, in
+//! (the song that was playing goes first), volume, shuffle, repeat and the
+//! equalizer preset, in
 //! `listening.json` in the data dir. Loading is forgiving: a broken file is
 //! ignored, the volume is clamped and invalid songs are dropped.
 
@@ -20,6 +21,14 @@ pub struct Listening {
     pub shuffle: bool,
     pub repeat: RepeatMode,
     pub queue: Vec<Track>,
+    /// Id of the equalizer preset (`eq_presets`); files from before it
+    /// existed load as Flat.
+    #[serde(default = "flat_eq")]
+    pub eq: String,
+}
+
+fn flat_eq() -> String {
+    "flat".to_string()
 }
 
 /// `listening.json` in calyx's data dir.
