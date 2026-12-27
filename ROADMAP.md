@@ -65,9 +65,9 @@ Music calyx picks for you. The radio comes first: the vibe mode reuses its queue
 - [#94](https://github.com/hector-horta/calyx/issues/94) Decide how calyx presents DRM decryption and its audio cache
 - [#95](https://github.com/hector-horta/calyx/issues/95) Ship `1.0.0-rc.1`, then `1.0.0`
 
-## Waiting on other projects
+## ~~Waiting on other projects~~
 
-- [#88](https://github.com/hector-horta/calyx/issues/88) Linux: a `.desktop` entry so the media controls show calyx's icon: needs the `DesktopEntry` support coming in [souvlaki](https://github.com/Sinono3/souvlaki) 1.0
+- ~~[#88](https://github.com/hector-horta/calyx/issues/88) Linux: a `.desktop` entry so the media controls show calyx's icon~~ (calyx now speaks MPRIS itself instead of waiting for [souvlaki](https://github.com/Sinono3/souvlaki) 1.0)
 
 ## After 1.0
 

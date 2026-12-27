@@ -1,26 +1,56 @@
-//! The OS media controls: Windows SMTC, Linux MPRIS (D-Bus) and macOS Now
-//! Playing, through `souvlaki`. Apps such as ListeningTo read what calyx
-//! plays from there, and the media keys come back as events. Optional: with
-//! no media service (SSH without a session bus) it is simply off.
+//! The OS media controls: Windows SMTC and macOS Now Playing through
+//! `souvlaki`, Linux MPRIS (D-Bus) through `calyx-mpris`. Apps such as
+//! ListeningTo read what calyx plays from there, and the media keys come back
+//! as events. Optional: with no media service (SSH without a session bus) it
+//! is simply off.
 
 use calyx_core::now_playing::{NowPlaying, PlayState};
-use souvlaki::{
-    MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig,
-};
-use std::ffi::OsString;
-use std::path::PathBuf;
+#[cfg(target_os = "linux")]
+pub use calyx_mpris::{MediaEvent as MediaControlEvent, MediaPosition, SeekDir as SeekDirection};
+#[cfg(not(target_os = "linux"))]
+pub use souvlaki::{MediaControlEvent, MediaPosition, SeekDirection};
+#[cfg(not(target_os = "linux"))]
+use souvlaki::{MediaControls, MediaMetadata, MediaPlayback, PlatformConfig};
+#[cfg(not(target_os = "linux"))]
 use std::sync::mpsc::{Receiver, channel};
+#[cfg(not(target_os = "linux"))]
 use std::time::Duration;
 
-/// Whether a D-Bus session bus is there to connect to: its address is set,
-/// or its socket exists in the runtime dir (what zbus falls back to).
-/// souvlaki only connects later, on a thread that panics when it cannot.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub fn has_session_bus(address: Option<OsString>, runtime_dir: Option<PathBuf>) -> bool {
-    address.is_some_and(|a| !a.is_empty())
-        || runtime_dir.is_some_and(|dir| dir.join("bus").exists())
+#[cfg(target_os = "linux")]
+pub struct OsMedia {
+    controls: calyx_mpris::MprisControls,
 }
 
+#[cfg(target_os = "linux")]
+impl OsMedia {
+    /// Registers calyx with Linux MPRIS over D-Bus; `None` without a session bus.
+    pub fn start() -> Option<Self> {
+        Some(Self {
+            controls: calyx_mpris::MprisControls::start()?,
+        })
+    }
+
+    pub fn show(&mut self, np: &NowPlaying, new_song: bool) {
+        if new_song {
+            self.controls.set_metadata(
+                &np.title,
+                &np.title,
+                &np.artist,
+                &np.album,
+                np.artwork_url.as_deref(),
+                np.duration_ms,
+            );
+        }
+        self.controls
+            .set_playback(np.state == PlayState::Playing, np.position_ms);
+    }
+
+    pub fn next_event(&self) -> Option<MediaControlEvent> {
+        self.controls.next_event()
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
 pub struct OsMedia {
     controls: MediaControls,
     events: Receiver<MediaControlEvent>,
@@ -29,19 +59,11 @@ pub struct OsMedia {
     window: crate::os_media_window::HiddenWindow,
 }
 
+#[cfg(not(target_os = "linux"))]
 impl OsMedia {
     /// Registers calyx with the OS media controls; `None` when the OS has
     /// none to offer (it is logged at debug level, never shown as an error).
     pub fn start() -> Option<Self> {
-        // Over SSH there is usually no session bus: MPRIS stays off.
-        #[cfg(target_os = "linux")]
-        if !has_session_bus(
-            std::env::var_os("DBUS_SESSION_BUS_ADDRESS"),
-            std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
-        ) {
-            tracing::debug!("no D-Bus session bus: no OS media controls");
-            return None;
-        }
         // The overlay names the session after this identity ("Calyx").
         #[cfg(windows)]
         crate::os_media_identity::register();
@@ -120,7 +142,3 @@ impl OsMedia {
         self.events.try_recv().ok()
     }
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/os_media.rs"]
-mod tests;

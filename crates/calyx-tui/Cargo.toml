@@ -19,8 +19,12 @@ ratatui = { workspace = true }
 crossterm = { workspace = true }
 image = { workspace = true }
 tui-big-text = "0.7.1"
-# OS media controls (SMTC / MPRIS / Now Playing). zbus: pure Rust D-Bus, no libdbus.
-souvlaki = { version = "0.9.3", default-features = false, features = ["use_zbus"] }
+# OS media controls: Linux uses calyx-mpris (zbus); Windows/macOS use souvlaki.
+[target.'cfg(target_os = "linux")'.dependencies]
+calyx-mpris = { path = "../calyx-mpris" }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+souvlaki = { version = "0.9.3", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 # Hidden window that SMTC is registered against (calyx is a console app).
