@@ -55,10 +55,10 @@ impl MprisControls {
                 let ctxt = iface_ref.signal_emitter();
                 match kind {
                     UpdateKind::Metadata => {
-                        let _ = iface.metadata_changed(ctxt).await;
+                        drop(iface.metadata_changed(ctxt).await);
                     }
                     UpdateKind::Playback => {
-                        let _ = iface.playback_status_changed(ctxt).await;
+                        drop(iface.playback_status_changed(ctxt).await);
                     }
                 }
             }
@@ -88,7 +88,7 @@ impl MprisControls {
             guard.cover_url = cover_url.map(str::to_string);
             guard.duration_us = i64::try_from(duration_ms.saturating_mul(1000)).unwrap_or(i64::MAX);
         }
-        let _ = self.updates.send(UpdateKind::Metadata);
+        drop(self.updates.send(UpdateKind::Metadata));
     }
 
     pub fn set_playback(&mut self, playing: bool, position_ms: u64) {
@@ -96,7 +96,7 @@ impl MprisControls {
             guard.status = if playing { "Playing" } else { "Paused" };
             guard.position_us = i64::try_from(position_ms.saturating_mul(1000)).unwrap_or(i64::MAX);
         }
-        let _ = self.updates.send(UpdateKind::Playback);
+        drop(self.updates.send(UpdateKind::Playback));
     }
 
     pub fn next_event(&self) -> Option<MediaEvent> {

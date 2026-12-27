@@ -73,7 +73,7 @@ pub struct MprisPlayer {
 
 impl MprisPlayer {
     fn emit(&self, ev: MediaEvent) {
-        let _ = self.events.send(ev);
+        drop(self.events.send(ev));
     }
 }
 
@@ -128,7 +128,7 @@ impl MprisPlayer {
             self.emit(MediaEvent::SetPosition(MediaPosition(
                 Duration::from_micros(position as u64),
             )));
-            let _ = Self::seeked(&ctxt, position).await;
+            drop(Self::seeked(&ctxt, position).await);
         }
     }
 
