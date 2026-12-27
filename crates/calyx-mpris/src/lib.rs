@@ -1,3 +1,4 @@
+pub mod bus;
 pub mod desktop;
 #[cfg(target_os = "linux")]
 pub mod interfaces;

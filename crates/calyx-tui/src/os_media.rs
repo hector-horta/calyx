@@ -1,7 +1,8 @@
-//! The OS media controls: Windows SMTC, Linux MPRIS (D-Bus) and macOS Now
-//! Playing, through `souvlaki`. Apps such as ListeningTo read what calyx
-//! plays from there, and the media keys come back as events. Optional: with
-//! no media service (SSH without a session bus) it is simply off.
+//! The OS media controls: Windows SMTC and macOS Now Playing through
+//! `souvlaki`, Linux MPRIS (D-Bus) through `calyx-mpris`. Apps such as
+//! ListeningTo read what calyx plays from there, and the media keys come back
+//! as events. Optional: with no media service (SSH without a session bus) it
+//! is simply off.
 
 use calyx_core::now_playing::{NowPlaying, PlayState};
 #[cfg(target_os = "linux")]
@@ -10,22 +11,10 @@ pub use calyx_mpris::{MediaEvent as MediaControlEvent, MediaPosition, SeekDir as
 pub use souvlaki::{MediaControlEvent, MediaPosition, SeekDirection};
 #[cfg(not(target_os = "linux"))]
 use souvlaki::{MediaControls, MediaMetadata, MediaPlayback, PlatformConfig};
-#[cfg(test)]
-use std::ffi::OsString;
-#[cfg(test)]
-use std::path::PathBuf;
 #[cfg(not(target_os = "linux"))]
 use std::sync::mpsc::{Receiver, channel};
 #[cfg(not(target_os = "linux"))]
 use std::time::Duration;
-
-/// Whether a D-Bus session bus is there to connect to: its address is set,
-/// or its socket exists in the runtime dir.
-#[cfg(test)]
-pub fn has_session_bus(address: Option<OsString>, runtime_dir: Option<PathBuf>) -> bool {
-    address.is_some_and(|a| !a.is_empty())
-        || runtime_dir.is_some_and(|dir| dir.join("bus").exists())
-}
 
 #[cfg(target_os = "linux")]
 pub struct OsMedia {
@@ -75,15 +64,6 @@ impl OsMedia {
     /// Registers calyx with the OS media controls; `None` when the OS has
     /// none to offer (it is logged at debug level, never shown as an error).
     pub fn start() -> Option<Self> {
-        // Over SSH there is usually no session bus: MPRIS stays off.
-        #[cfg(target_os = "linux")]
-        if !has_session_bus(
-            std::env::var_os("DBUS_SESSION_BUS_ADDRESS"),
-            std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
-        ) {
-            tracing::debug!("no D-Bus session bus: no OS media controls");
-            return None;
-        }
         // The overlay names the session after this identity ("Calyx").
         #[cfg(windows)]
         crate::os_media_identity::register();
@@ -162,7 +142,3 @@ impl OsMedia {
         self.events.try_recv().ok()
     }
 }
-
-#[cfg(test)]
-#[path = "../tests/unit/os_media.rs"]
-mod tests;

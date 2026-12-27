@@ -113,12 +113,8 @@ impl MprisPlayer {
         self.emit(MediaEvent::SeekBy(dir, step));
     }
 
-    async fn set_position(
-        &self,
-        #[zbus(signal_emitter)] ctxt: SignalEmitter<'_>,
-        track_id: ObjectPath<'_>,
-        position: i64,
-    ) {
+    /// `Seeked` follows once calyx has moved (`MprisControls::set_playback`).
+    async fn set_position(&self, track_id: ObjectPath<'_>, position: i64) {
         let current_path = self
             .state
             .read()
@@ -128,12 +124,11 @@ impl MprisPlayer {
             self.emit(MediaEvent::SetPosition(MediaPosition(
                 Duration::from_micros(position as u64),
             )));
-            drop(Self::seeked(&ctxt, position).await);
         }
     }
 
     #[zbus(signal)]
-    async fn seeked(ctxt: &SignalEmitter<'_>, position: i64) -> zbus::Result<()>;
+    pub async fn seeked(ctxt: &SignalEmitter<'_>, position: i64) -> zbus::Result<()>;
 
     #[zbus(property)]
     async fn playback_status(&self) -> String {
