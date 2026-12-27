@@ -10,7 +10,9 @@ pub use calyx_mpris::{MediaEvent as MediaControlEvent, MediaPosition, SeekDir as
 pub use souvlaki::{MediaControlEvent, MediaPosition, SeekDirection};
 #[cfg(not(target_os = "linux"))]
 use souvlaki::{MediaControls, MediaMetadata, MediaPlayback, PlatformConfig};
+#[cfg(test)]
 use std::ffi::OsString;
+#[cfg(test)]
 use std::path::PathBuf;
 #[cfg(not(target_os = "linux"))]
 use std::sync::mpsc::{Receiver, channel};
@@ -18,9 +20,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 /// Whether a D-Bus session bus is there to connect to: its address is set,
-/// or its socket exists in the runtime dir (what zbus falls back to).
-/// souvlaki only connects later, on a thread that panics when it cannot.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+/// or its socket exists in the runtime dir.
+#[cfg(test)]
 pub fn has_session_bus(address: Option<OsString>, runtime_dir: Option<PathBuf>) -> bool {
     address.is_some_and(|a| !a.is_empty())
         || runtime_dir.is_some_and(|dir| dir.join("bus").exists())
