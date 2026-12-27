@@ -2,9 +2,9 @@
 //! player (what ListeningTo reads), and turns media keys into player actions.
 
 use crate::app::TuiApp;
+use crate::os_media::{MediaControlEvent, MediaPosition, SeekDirection};
 use calyx_core::PlaybackStatus;
 use calyx_core::now_playing::{self, NowPlaying, PlayState, REFRESH_EVERY, SCHEMA};
-use souvlaki::{MediaControlEvent, MediaPosition, SeekDirection};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 

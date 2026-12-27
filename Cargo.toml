@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/calyx-core",
+    "crates/calyx-mpris",
     "crates/calyx-tui",
 ]
 

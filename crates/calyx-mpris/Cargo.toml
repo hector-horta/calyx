@@ -1,0 +1,17 @@
+[package]
+name = "calyx-mpris"
+version = "0.1.35"
+edition = "2024"
+authors = ["Hector Horta"]
+license = "MIT"
+
+[dependencies]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+dirs = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+
+[lints]
+workspace = true
