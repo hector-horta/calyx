@@ -50,7 +50,7 @@ impl OsMedia {
     pub fn show(&mut self, np: &NowPlaying, new_song: bool) {
         if new_song {
             self.controls.set_metadata(
-                &np.track_id,
+                &np.title,
                 &np.title,
                 &np.artist,
                 &np.album,
