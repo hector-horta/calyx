@@ -36,9 +36,12 @@ impl MprisControls {
         let task_state = Arc::clone(&state);
         tokio::spawn(async move {
             let conn = match build_connection(Arc::clone(&task_state), ev_tx).await {
-                Ok(c) => c,
+                Ok(c) => {
+                    tracing::info!("MPRIS D-Bus registered");
+                    c
+                }
                 Err(e) => {
-                    tracing::debug!(error = %e, "MPRIS D-Bus unavailable");
+                    tracing::warn!(error = %e, "MPRIS D-Bus unavailable");
                     return;
                 }
             };
@@ -122,14 +125,19 @@ fn x11_session_bus_address() -> Option<String> {
     None
 }
 
+fn has_standard_session_bus() -> bool {
+    std::env::var_os("DBUS_SESSION_BUS_ADDRESS").is_some_and(|v| !v.is_empty())
+        || std::env::var_os("XDG_RUNTIME_DIR")
+            .is_some_and(|dir| std::path::Path::new(&dir).join("bus").exists())
+}
+
 fn session_builder() -> zbus::Result<Builder<'static>> {
-    match Builder::session() {
-        Ok(b) => Ok(b),
-        Err(e) => match x11_session_bus_address() {
-            Some(addr) => Builder::address(addr.as_str()),
-            None => Err(e),
-        },
+    if !has_standard_session_bus()
+        && let Some(addr) = x11_session_bus_address()
+    {
+        return Builder::address(addr.as_str());
     }
+    Builder::session()
 }
 
 async fn build_connection(
