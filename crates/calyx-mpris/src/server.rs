@@ -104,11 +104,39 @@ impl MprisControls {
     }
 }
 
+fn x11_session_bus_address() -> Option<String> {
+    let display = std::env::var("DISPLAY").ok()?;
+    let disp_num = display.strip_prefix(':')?.split('.').next()?;
+    let machine_id = std::fs::read_to_string("/etc/machine-id").ok()?;
+    let home = dirs::home_dir()?;
+    let file = home
+        .join(".dbus")
+        .join("session-bus")
+        .join(format!("{}-{disp_num}", machine_id.trim()));
+    let content = std::fs::read_to_string(file).ok()?;
+    for line in content.lines() {
+        if let Some(rest) = line.trim().strip_prefix("DBUS_SESSION_BUS_ADDRESS=") {
+            return Some(rest.trim_matches('\'').trim_matches('"').to_string());
+        }
+    }
+    None
+}
+
+fn session_builder() -> zbus::Result<Builder<'static>> {
+    match Builder::session() {
+        Ok(b) => Ok(b),
+        Err(e) => match x11_session_bus_address() {
+            Some(addr) => Builder::address(addr),
+            None => Err(e),
+        },
+    }
+}
+
 async fn build_connection(
     state: Arc<RwLock<PlayerSnapshot>>,
     events: std::sync::mpsc::Sender<MediaEvent>,
 ) -> zbus::Result<zbus::Connection> {
-    let primary = Builder::session()?
+    let primary = session_builder()?
         .name(BUS_PREFIX)?
         .serve_at(OBJECT_PATH, MprisRoot)?
         .serve_at(
@@ -124,7 +152,7 @@ async fn build_connection(
         return primary;
     }
     let fallback = format!("{BUS_PREFIX}.instance{}", std::process::id());
-    Builder::session()?
+    session_builder()?
         .name(fallback)?
         .serve_at(OBJECT_PATH, MprisRoot)?
         .serve_at(OBJECT_PATH, MprisPlayer { state, events })?

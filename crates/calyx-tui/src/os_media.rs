@@ -35,13 +35,6 @@ pub struct OsMedia {
 impl OsMedia {
     /// Registers calyx with Linux MPRIS over D-Bus; `None` without a session bus.
     pub fn start() -> Option<Self> {
-        if !has_session_bus(
-            std::env::var_os("DBUS_SESSION_BUS_ADDRESS"),
-            std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
-        ) {
-            tracing::debug!("no D-Bus session bus: no OS media controls");
-            return None;
-        }
         Some(Self {
             controls: calyx_mpris::MprisControls::start()?,
         })
