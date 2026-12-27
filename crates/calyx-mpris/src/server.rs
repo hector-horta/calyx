@@ -126,7 +126,7 @@ fn session_builder() -> zbus::Result<Builder<'static>> {
     match Builder::session() {
         Ok(b) => Ok(b),
         Err(e) => match x11_session_bus_address() {
-            Some(addr) => Builder::address(addr),
+            Some(addr) => Builder::address(addr.as_str()),
             None => Err(e),
         },
     }
